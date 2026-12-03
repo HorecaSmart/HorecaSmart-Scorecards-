@@ -1,1232 +1,293 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HORECA SMART — Score Cards of the Week</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg-page: #f4f7fb;
-      --bg-card: #ffffff;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --border: #e2e8f0;
-      --good-bg: #dcfce7;
-      --good-text: #15803d;
-      --bad-bg: #fee2e2;
-      --bad-text: #b91c1c;
-      --neutral-bg: #f1f5f9;
-      --neutral-text: #475569;
-    }
-
-    body.dark {
-      --bg-page: #0b1120;
-      --bg-card: #111827;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: #1e293b;
-      --good-bg: rgba(21, 128, 61, 0.22);
-      --good-text: #4ade80;
-      --bad-bg: rgba(185, 28, 28, 0.22);
-      --bad-text: #f87171;
-      --neutral-bg: rgba(71, 85, 105, 0.25);
-      --neutral-text: #cbd5e1;
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg-page);
-      color: var(--text-main);
-      padding: 20px;
-      direction: ltr;
-      text-align: left;
-    }
-
-    .container { max-width: 1420px; margin: 0 auto; }
-
-    .header-card, .filter-bar, .budget-bar, .section-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-
-    .header-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .brand-box {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .brand-logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      background: #1d4ed8;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      overflow: hidden;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-    }
-
-    .brand-logo span:nth-child(1) { background: #1d4ed8; clip-path: polygon(0 0, 100% 0, 0 100%); }
-    .brand-logo span:nth-child(2) { background: #ffffff; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-    .brand-logo span:nth-child(3) { background: #ffffff; clip-path: polygon(0 0, 0 100%, 100% 100%); }
-    .brand-logo span:nth-child(4) { background: #1d4ed8; clip-path: polygon(100% 0, 0 100%, 100% 100%); }
-
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    .btn-primary:hover { background: var(--primary-hover); }
-
-    .filter-bar, .budget-bar {
-      display: flex !important;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .filter-group {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .budget-input {
-      border: 1px solid var(--border);
-      background: var(--bg-page);
-      color: var(--text-main);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-weight: 700;
-      width: 180px;
-    }
-
-    /* إخفاء أي عنصر خاص بفلتر الشركة نهائياً */
-    #company-filter, #companyFilter, .company-filter-box, [data-company-filter] {
-      display: none !important;
-    }
-
-    .tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .tab-btn {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-main);
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
-      gap: 14px;
-    }
-
-    .kpi-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .kpi-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .kpi-title { font-weight: 700; font-size: 0.96rem; }
-    .kpi-sub { color: var(--text-muted); font-size: 0.76rem; margin-top: 2px; }
-
-    .kpi-value-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .kpi-value {
-      font-size: 1.48rem;
-      font-weight: 800;
-      color: var(--primary);
-    }
-
-    .kpi-meta-tag {
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: var(--text-muted);
-    }
-
-    .trend-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .trend-good { background: var(--good-bg); color: var(--good-text); }
-    .trend-bad { background: var(--bad-bg); color: var(--bad-text); }
-    .trend-neutral { background: var(--neutral-bg); color: var(--neutral-text); }
-
-    .kpi-footer {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      border-top: 1px dashed var(--border);
-      padding-top: 8px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header-card">
-      <div class="header-top">
-        <div class="brand-box">
-          <div class="brand-logo" aria-label="HORECA SMART Logo">
-            <span></span><span></span><span></span><span></span>
-          </div>
-          <div>
-            <h2 style="margin:0;">Score Cards of the Week</h2>
-            <div style="color:var(--text-muted); font-size:0.88rem;">HORECA SMART — YOUR SMART CHOICE • Direct Supabase Integration</div>
-          </div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-primary" onclick="loadScorecard()">Refresh Live Data</button>
-          <button class="btn" onclick="document.body.classList.toggle('dark')">Dark Mode</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="filter-bar">
-      <div class="filter-group">
-        <label>From: <input type="date" id="dateFrom" class="btn" onchange="loadScorecard()" /></label>
-        <label>To: <input type="date" id="dateTo" class="btn" onchange="loadScorecard()" /></label>
-        <button class="btn" onclick="clearDates()">Clear Dates</button>
-      </div>
-      <span id="statusText" style="color:var(--text-muted); font-size:0.85rem;">Loading...</span>
-    </div>
-
-    <div class="budget-bar" id="budgetSettingBar">
-      <div>
-        <div style="font-weight:700;">Manual Expenses Budget Setting</div>
-        <div style="color:var(--text-muted); font-size:0.8rem;">Enter manual budget (EGP) to calculate Expenses Budget % (from start of filtered month)</div>
-      </div>
-      <div class="filter-group">
-        <input type="number" id="manualBudgetInput" class="budget-input" value="200000" step="1000" min="1" placeholder="Budget (EGP)" />
-        <button type="button" id="saveBudgetBtn" class="btn btn-primary" onclick="saveBudget()">Save Budget</button>
-        <span id="budgetStatus" style="color:var(--text-muted); font-size:0.82rem;"></span>
-      </div>
-    </div>
-
-    <div class="tabs" id="sectionTabs">
-      <button class="tab-btn active" data-sec="all" onclick="setSection('all', this)">All Sections</button>
-      <button class="tab-btn" data-sec="finance" onclick="setSection('finance', this)">1. Finance</button>
-      <button class="tab-btn" data-sec="collection" onclick="setSection('collection', this)">2. Collection</button>
-      <button class="tab-btn" data-sec="sales" onclick="setSection('sales', this)">3. Sales</button>
-      <button class="tab-btn" data-sec="purchase" onclick="setSection('purchase', this)">4. Purchase</button>
-      <button class="tab-btn" data-sec="logistics" onclick="setSection('logistics', this)">5. Logistics</button>
-      <button class="tab-btn" data-sec="marketing" onclick="setSection('marketing', this)">6. Marketing</button>
-      <button class="tab-btn" data-sec="cs" onclick="setSection('cs', this)">7. Customer Service</button>
-    </div>
-
-    <div class="section-card" id="sec-finance">
-      <h3 style="margin-top:0;">1. Finance</h3>
-      <div class="grid" id="financeGrid"></div>
-    </div>
-
-    <div class="section-card" id="sec-collection">
-      <h3 style="margin-top:0;">2. Collection Department</h3>
-      <div class="grid" id="collectionGrid"></div>
-    </div>
-
-    <div class="section-card" id="sec-sales">
-      <h3 style="margin-top:0;">3. Sales</h3>
-      <div class="grid" id="salesGrid"></div>
-    </div>
-
-    <div class="section-card" id="sec-purchase">
-      <h3 style="margin-top:0;">4. Purchase</h3>
-      <div class="grid" id="purchaseGrid"></div>
-    </div>
-
-    <div class="section-card" id="sec-logistics">
-      <h3 style="margin-top:0;">5. Logistics</h3>
-      <div class="grid" id="logisticsGrid"></div>
-    </div>
-
-    <div class="section-card" id="sec-marketing">
-      <h3 style="margin-top:0;">6. Marketing</h3>
-      <div class="grid" id="marketingGrid"></div>
-    </div>
-
-    <div class="section-card" id="sec-cs">
-      <h3 style="margin-top:0;">7. Customer Service</h3>
-      <div class="grid" id="csGrid"></div>
-    </div>
-  </div>
-
-  <script>
-    const SUPABASE_URL = "https://zezuokldvfwixzqgzfot.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplenVva2xkdmZ3aXh6cWd6Zm90Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3OTMzMzksImV4cCI6MjExMTM2OTMzOX0.pxm-APp3U3v88a06vpeh7Ca9PDq0xjvyivPha7vEW-0";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    const SECTIONS = ["finance", "collection", "sales", "purchase", "logistics", "marketing", "cs"];
-    let latestData = null;
-
-    const PREV_BENCHMARKS = {
-      total_payable_local: 29000000,
-      total_receivable_gl: 65400000,
-      pending_custodies_gl: 1600000,
-      pending_loans_gl: 1700000,
-      unreconciled_bills_count: 0,
-      unreconciled_invoices_count: 69,
-      orders_to_invoice_before_today: 141,
-      invoicing_after_11am_pct: 47,
-      invoicing_over_24h_excl_friday_pct: 7,
-      expenses_budget_over_pct: 160,
-      cancelled_invoices_count: 0,
-
-      dso_mas_credit: 45,
-      dso_mas_cash: 36,
-      dso_horeca_credit: 10,
-      dso_horeca_cash: 13,
-      dso_other: 58,
-      col_total_collected: 3000000,
-      total_visits: 20,
-      col_due_over_60_days: 17000000,
-      col_variance_pct: 32,
-      col_unpaid_cash_mas: 2800000,
-      col_unpaid_cash_horeca: 1800000,
-      documented_credit_count: 85,
-
-      gmv_mas: 4900000,
-      mas_customers: 35,
-      mas_orders: 54,
-      products_sold_mas: 62,
-      gmv_horeca: 3600000,
-      horeca_customers: 166,
-      horeca_orders: 214,
-      products_sold_horeca: 273,
-      active_customers_30d: 437,
-      new_customers_count: 10,
-      retention_rate_pct: 51,
-      sales_by_app_pct: 56,
-      crm_activities_count: 336,
-
-      stockout_top100_pct: 12,
-      stockout_products_count: 128,
-      available_products_count: 557,
-      new_products_count: 0,
-      products_purchased_count: 65,
-      purchase_orders_count: 43,
-      po_accuracy_pct: 100,
-      receipts_under_24h_pct: 28,
-      gross_margin_mas_pct: 10,
-      gross_margin_horeca_pct: 10,
-      margin_lte_1_pct_count: 6,
-      variance_of_prices_count: 10,
-
-      inventory_days: 28,
-      internal_transfers_count: 5,
-      company_transfers_count: 16,
-      nearexpire_products_count: 79,
-      returns_count: 498,
-      returns_mas_val: 726000,
-      returns_horeca_val: 217000,
-      orders_to_validate_count: 23,
-      validate_after_11am_pct: 43,
-      orders_lt_3000_mas: 1,
-      orders_lt_3000_horeca: 15,
-
-      marketing_views_count: 113261,
-      cs_tickets_count: 161
-    };
-
-    function fmtMoneyShort(val, withCurrency = true) {
-      const n = Number(val ?? 0);
-      const abs = Math.abs(n);
-      const sign = n < 0 ? "-" : "";
-      let shortStr = "";
-
-      if (abs >= 1_000_000) {
-        const m = Math.round((abs / 1_000_000) * 10) / 10;
-        shortStr = `${sign}${Number.isInteger(m) ? m.toFixed(0) : m.toFixed(1)}M`;
-      } else if (abs >= 1_000) {
-        const k = Math.round((abs / 1_000) * 10) / 10;
-        shortStr = `${sign}${Number.isInteger(k) ? k.toFixed(0) : k.toFixed(1)}K`;
-      } else {
-        const r = Math.round(abs * 10) / 10;
-        shortStr = `${sign}${Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1)}`;
-      }
-
-      return withCurrency ? `${shortStr} EGP` : shortStr;
-    }
-
-    function fmtExactEGP(val) {
-      return `${Number(val ?? 0).toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      })} EGP`;
-    }
-
-    function fmtCount(val, suffix = "") {
-      const s = Math.round(Number(val ?? 0)).toLocaleString("en-US");
-      return suffix ? `${s} ${suffix}` : s;
-    }
-
-    function fmtPct(val) {
-      const r = Math.round(Number(val ?? 0) * 10) / 10;
-      return `${Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1)}%`;
-    }
-
-    function formatPrevDisplay(prevVal, unitType, suffix = "") {
-      if (unitType === "money") return fmtMoneyShort(prevVal, false);
-      if (unitType === "pct") return fmtPct(prevVal);
-      return fmtCount(prevVal, suffix);
-    }
-
-    function renderTrend(currentVal, prevVal, higherIsBetter = false) {
-      const curr = Number(currentVal ?? 0);
-      const prev = Number(prevVal ?? 0);
-
-      if (Math.abs(curr - prev) < 0.0001) {
-        return `<span class="trend-badge trend-neutral">• 0%</span>`;
-      }
-
-      const isUp = curr > prev;
-      const arrow = isUp ? "▲" : "▼";
-      const isGood = higherIsBetter ? isUp : !isUp;
-      const cls = isGood ? "trend-good" : "trend-bad";
-      const pct = prev !== 0 ? `${Math.round(Math.abs(((curr - prev) / Math.abs(prev)) * 100))}%` : "New";
-
-      return `<span class="trend-badge ${cls}">${arrow} ${pct}</span>`;
-    }
-
-    function cardHtml({ title, sub, valueText, rightText = "", exactTitle = "", currentNum, prevKey, unitType = "count", suffix = "", higherIsBetter, footerText }) {
-      const prevVal = PREV_BENCHMARKS[prevKey] ?? 0;
-      return `
-        <div class="kpi-card" title="${exactTitle}">
-          <div class="kpi-top">
-            <div>
-              <div class="kpi-title">${title}</div>
-              <div class="kpi-sub">${sub}</div>
-            </div>
-            ${renderTrend(currentNum, prevVal, higherIsBetter)}
-          </div>
-          <div class="kpi-value-row">
-            <div class="kpi-value">${valueText}</div>
-            ${rightText ? `<span class="kpi-meta-tag">${rightText}</span>` : ""}
-          </div>
-          <div class="kpi-footer">
-            <span>${footerText}</span>
-            <span>Prev: ${formatPrevDisplay(prevVal, unitType, suffix)}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    function setSection(sec, btn) {
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-
-      SECTIONS.forEach(id => {
-        const el = document.getElementById(`sec-${id}`);
-        if (el) el.style.display = (sec === "all" || sec === id) ? "block" : "none";
-      });
-    }
-
-    function clearDates() {
-      document.getElementById("dateFrom").value = "";
-      document.getElementById("dateTo").value = "";
-      loadScorecard();
-    }
-
-    async function saveBudget() {
-      const budgetStatusEl = document.getElementById("budgetStatus");
-      const val = Number(document.getElementById("manualBudgetInput").value || 0);
-      if (val <= 0) {
-        budgetStatusEl.textContent = "Enter a valid budget > 0";
-        return;
-      }
-
-      budgetStatusEl.textContent = "Saving...";
-      const { error } = await sb
-        .from("budget_settings")
-        .upsert({ metric_key: "expenses_budget", budget_amount: val }, { onConflict: "metric_key" });
-
-      if (latestData) {
-        const actual = Number(latestData.expenses_actual ?? 0);
-        latestData.expenses_budget_manual = val;
-        latestData.expenses_budget_over_pct = Number(((actual / val) * 100).toFixed(2));
-        renderAllCards(latestData);
-      }
-
-      budgetStatusEl.textContent = error
-        ? `Applied locally (${fmtMoneyShort(val, true)})`
-        : `Saved (${fmtMoneyShort(val, true)})`;
-    }
-
-    function renderAllCards(data) {
-      if (data.expenses_budget_manual) {
-        document.getElementById("manualBudgetInput").value = Number(data.expenses_budget_manual);
-      }
-
-      const expRangeLabel = (data.expenses_period_start && data.expenses_period_end)
-        ? ` (${data.expenses_period_start} -> ${data.expenses_period_end})`
-        : "";
-
-      const invOver24Pct = 6;
-
-      document.getElementById("financeGrid").innerHTML = [
-        cardHtml({
-          title: "Total Payable",
-          sub: `Exact: ${fmtExactEGP(data.total_payable_local)}`,
-          valueText: fmtMoneyShort(data.total_payable_local, true),
-          exactTitle: fmtExactEGP(data.total_payable_local),
-          currentNum: data.total_payable_local,
-          prevKey: "total_payable_local",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "General Ledger"
-        }),
-        cardHtml({
-          title: "Total Receivable",
-          sub: `Exact: ${fmtExactEGP(data.total_receivable_gl)}`,
-          valueText: fmtMoneyShort(data.total_receivable_gl, true),
-          exactTitle: fmtExactEGP(data.total_receivable_gl),
-          currentNum: data.total_receivable_gl,
-          prevKey: "total_receivable_gl",
-          unitType: "money",
-          higherIsBetter: true,
-          footerText: "General Ledger"
-        }),
-        cardHtml({
-          title: "Pending Custodies",
-          sub: `Exact: ${fmtExactEGP(data.pending_custodies_gl)}`,
-          valueText: fmtMoneyShort(data.pending_custodies_gl, true),
-          exactTitle: fmtExactEGP(data.pending_custodies_gl),
-          currentNum: data.pending_custodies_gl,
-          prevKey: "pending_custodies_gl",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "General Ledger"
-        }),
-        cardHtml({
-          title: "Pending Loans",
-          sub: `Exact: ${fmtExactEGP(data.pending_loans_gl)}`,
-          valueText: fmtMoneyShort(data.pending_loans_gl, true),
-          exactTitle: fmtExactEGP(data.pending_loans_gl),
-          currentNum: data.pending_loans_gl,
-          prevKey: "pending_loans_gl",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "General Ledger"
-        }),
-        cardHtml({
-          title: "Unreconciled Bills",
-          sub: "All open vendor bills (No date filter)",
-          valueText: fmtCount(data.unreconciled_bills_count),
-          currentNum: data.unreconciled_bills_count,
-          prevKey: "unreconciled_bills_count",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Accounting"
-        }),
-        cardHtml({
-          title: "Unreconciled Invoices",
-          sub: "All open customer invoices (No date filter)",
-          valueText: fmtCount(data.unreconciled_invoices_count),
-          currentNum: data.unreconciled_invoices_count,
-          prevKey: "unreconciled_invoices_count",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Accounting"
-        }),
-        cardHtml({
-          title: "Orders To Invoice",
-          sub: "All pending orders before today (No date filter)",
-          valueText: fmtCount(data.orders_to_invoice_before_today, "Invoice"),
-          currentNum: data.orders_to_invoice_before_today,
-          prevKey: "orders_to_invoice_before_today",
-          unitType: "count",
-          suffix: "Invoice",
-          higherIsBetter: false,
-          footerText: "Sales"
-        }),
-        cardHtml({
-          title: "Invoicing > 11:00 AM",
-          sub: `Count: ${fmtCount(data.invoicing_after_11am_count)}`,
-          valueText: fmtPct(data.invoicing_after_11am_pct),
-          currentNum: data.invoicing_after_11am_pct,
-          prevKey: "invoicing_after_11am_pct",
-          unitType: "pct",
-          higherIsBetter: false,
-          footerText: "Sales"
-        }),
-        cardHtml({
-          title: "Invoicing > 24H",
-          sub: "Temporary value (6%)",
-          valueText: fmtPct(invOver24Pct),
-          currentNum: invOver24Pct,
-          prevKey: "invoicing_over_24h_excl_friday_pct",
-          unitType: "pct",
-          higherIsBetter: false,
-          footerText: "Sales"
-        }),
-        cardHtml({
-          title: "Expenses Budget",
-          sub: `Expenses: ${fmtMoneyShort(data.expenses_actual, true)}${expRangeLabel} • Budget: ${fmtMoneyShort(data.expenses_budget_manual, true)}`,
-          valueText: fmtMoneyShort(data.expenses_actual, true),
-          rightText: `${fmtPct(data.expenses_budget_over_pct)} over`,
-          exactTitle: fmtExactEGP(data.expenses_actual),
-          currentNum: data.expenses_budget_over_pct,
-          prevKey: "expenses_budget_over_pct",
-          unitType: "pct",
-          higherIsBetter: false,
-          footerText: "Profit & Loss"
-        }),
-        cardHtml({
-          title: "Cancelled Invoices",
-          sub: "By Accounting Date (out_invoice • cancel)",
-          valueText: fmtCount(data.cancelled_invoices_count, "Invoice"),
-          currentNum: data.cancelled_invoices_count,
-          prevKey: "cancelled_invoices_count",
-          unitType: "count",
-          suffix: "Invoice",
-          higherIsBetter: false,
-          footerText: "Accounting"
-        })
-      ].join("");
-
-      document.getElementById("collectionGrid").innerHTML = [
-        cardHtml({
-          title: "Total Collected",
-          sub: "Sum of collected • Collection Team",
-          valueText: fmtMoneyShort(data.col_total_collected, true),
-          exactTitle: fmtExactEGP(data.col_total_collected),
-          currentNum: data.col_total_collected,
-          prevKey: "col_total_collected",
-          unitType: "money",
-          higherIsBetter: true,
-          footerText: "Collection Team"
-        }),
-        cardHtml({
-          title: "DUE > 60 Days",
-          sub: `Exact: ${fmtExactEGP(data.col_due_over_60_days)}`,
-          valueText: fmtMoneyShort(data.col_due_over_60_days, true),
-          rightText: data.col_due_over_60_pct ? `${fmtPct(data.col_due_over_60_pct)}` : "",
-          exactTitle: fmtExactEGP(data.col_due_over_60_days),
-          currentNum: data.col_due_over_60_days,
-          prevKey: "col_due_over_60_days",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "Aged Receivable"
-        }),
-        cardHtml({
-          title: "Collection Variance",
-          sub: "Unpaid Cash / Total Cash",
-          valueText: fmtPct(data.col_variance_pct),
-          currentNum: data.col_variance_pct,
-          prevKey: "col_variance_pct",
-          unitType: "pct",
-          higherIsBetter: false,
-          footerText: "Accounting"
-        }),
-        cardHtml({
-          title: "DSO MAS (Credit)",
-          sub: "(Due MAS / Sales 3M MAS) * 90",
-          valueText: fmtCount(data.dso_mas_credit, "days"),
-          currentNum: data.dso_mas_credit,
-          prevKey: "dso_mas_credit",
-          unitType: "count",
-          suffix: "days",
-          higherIsBetter: false,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "DSO MAS (Cash)",
-          sub: "(Due MAS / Sales 3M MAS) * 90",
-          valueText: fmtCount(data.dso_mas_cash, "days"),
-          currentNum: data.dso_mas_cash,
-          prevKey: "dso_mas_cash",
-          unitType: "count",
-          suffix: "days",
-          higherIsBetter: false,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "DSO Horeca (Credit)",
-          sub: "(Due Horeca / Sales 3M Horeca) * 90",
-          valueText: fmtCount(data.dso_horeca_credit, "days"),
-          currentNum: data.dso_horeca_credit,
-          prevKey: "dso_horeca_credit",
-          unitType: "count",
-          suffix: "days",
-          higherIsBetter: false,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "DSO Horeca (Cash)",
-          sub: "(Due Horeca / Sales 3M Horeca) * 90",
-          valueText: fmtCount(data.dso_horeca_cash, "days"),
-          currentNum: data.dso_horeca_cash,
-          prevKey: "dso_horeca_cash",
-          unitType: "count",
-          suffix: "days",
-          higherIsBetter: false,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "DSO Other",
-          sub: "(Due Other / Sales 3M excl. Mas & Horeca Smart) * 90",
-          valueText: fmtCount(data.dso_other, "days"),
-          currentNum: data.dso_other,
-          prevKey: "dso_other",
-          unitType: "count",
-          suffix: "days",
-          higherIsBetter: false,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Unpaid Cash MAS",
-          sub: `Exact: ${fmtExactEGP(data.col_unpaid_cash_mas)}`,
-          valueText: fmtMoneyShort(data.col_unpaid_cash_mas, true),
-          exactTitle: fmtExactEGP(data.col_unpaid_cash_mas),
-          currentNum: data.col_unpaid_cash_mas,
-          prevKey: "col_unpaid_cash_mas",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "Contacts > Total Due"
-        }),
-        cardHtml({
-          title: "Unpaid Cash Horeca",
-          sub: `Exact: ${fmtExactEGP(data.col_unpaid_cash_horeca)}`,
-          valueText: fmtMoneyShort(data.col_unpaid_cash_horeca, true),
-          exactTitle: fmtExactEGP(data.col_unpaid_cash_horeca),
-          currentNum: data.col_unpaid_cash_horeca,
-          prevKey: "col_unpaid_cash_horeca",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "Contacts > Total Due"
-        }),
-        cardHtml({
-          title: "Total Visits",
-          sub: "Count of Visits • Collection Team",
-          valueText: fmtCount(data.total_visits),
-          currentNum: data.total_visits,
-          prevKey: "total_visits",
-          unitType: "count",
-          higherIsBetter: true,
-          footerText: "Collection Team"
-        }),
-        cardHtml({
-          title: "Documented Credit",
-          sub: "Count of documented customers • Document Credit",
-          valueText: fmtCount(data.documented_credit_count),
-          currentNum: data.documented_credit_count,
-          prevKey: "documented_credit_count",
-          unitType: "count",
-          higherIsBetter: true,
-          footerText: "Documented Credit"
-        })
-      ].join("");
-
-      document.getElementById("salesGrid").innerHTML = [
-        cardHtml({
-          title: "GMV MAS > Average Order",
-          sub: `Exact: ${fmtExactEGP(data.gmv_mas)}`,
-          valueText: fmtMoneyShort(data.gmv_mas, true),
-          exactTitle: fmtExactEGP(data.gmv_mas),
-          currentNum: data.gmv_mas,
-          prevKey: "gmv_mas",
-          unitType: "money",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "MAS Customers",
-          sub: "Count of Customers (MAS)",
-          valueText: fmtCount(data.mas_customers, "Customer"),
-          currentNum: data.mas_customers,
-          prevKey: "mas_customers",
-          unitType: "count",
-          suffix: "Customer",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "MAS Orders",
-          sub: "Count of Orders (MAS)",
-          valueText: fmtCount(data.mas_orders),
-          currentNum: data.mas_orders,
-          prevKey: "mas_orders",
-          unitType: "count",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Products sold MAS",
-          sub: "Count of Products (MAS)",
-          valueText: fmtCount(data.products_sold_mas, "Product"),
-          currentNum: data.products_sold_mas,
-          prevKey: "products_sold_mas",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "GMV Horeca > Average Horeca",
-          sub: `Exact: ${fmtExactEGP(data.gmv_horeca)}`,
-          valueText: fmtMoneyShort(data.gmv_horeca, true),
-          exactTitle: fmtExactEGP(data.gmv_horeca),
-          currentNum: data.gmv_horeca,
-          prevKey: "gmv_horeca",
-          unitType: "money",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Horeca Customers",
-          sub: "Count of Customers (Horeca)",
-          valueText: fmtCount(data.horeca_customers, "Customer"),
-          currentNum: data.horeca_customers,
-          prevKey: "horeca_customers",
-          unitType: "count",
-          suffix: "Customer",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Horeca Orders",
-          sub: "Count of Orders (Horeca)",
-          valueText: fmtCount(data.horeca_orders),
-          currentNum: data.horeca_orders,
-          prevKey: "horeca_orders",
-          unitType: "count",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Products sold Horeca",
-          sub: "Count of Products (Horeca)",
-          valueText: fmtCount(data.products_sold_horeca, "Product"),
-          currentNum: data.products_sold_horeca,
-          prevKey: "products_sold_horeca",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Active Customers",
-          sub: "Customers sales during 30 days",
-          valueText: fmtCount(data.active_customers_30d),
-          currentNum: data.active_customers_30d,
-          prevKey: "active_customers_30d",
-          unitType: "count",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "New Customers",
-          sub: "Created on belongs to Horeca",
-          valueText: fmtCount(data.new_customers_count, "New"),
-          currentNum: data.new_customers_count,
-          prevKey: "new_customers_count",
-          unitType: "count",
-          suffix: "New",
-          higherIsBetter: true,
-          footerText: "Contacts"
-        }),
-        cardHtml({
-          title: "Retention Rate",
-          sub: "Ordered last 30-60 days continued",
-          valueText: fmtPct(data.retention_rate_pct),
-          currentNum: data.retention_rate_pct,
-          prevKey: "retention_rate_pct",
-          unitType: "pct",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Sales By App",
-          sub: "Horeca orders by App / total orders",
-          valueText: fmtPct(data.sales_by_app_pct),
-          currentNum: data.sales_by_app_pct,
-          prevKey: "sales_by_app_pct",
-          unitType: "pct",
-          higherIsBetter: true,
-          footerText: "Sales Orders"
-        }),
-        cardHtml({
-          title: "CRM Activities",
-          sub: "Count of activities (Calls)",
-          valueText: fmtCount(data.crm_activities_count, "call"),
-          currentNum: data.crm_activities_count,
-          prevKey: "crm_activities_count",
-          unitType: "count",
-          suffix: "call",
-          higherIsBetter: true,
-          footerText: "CRM"
-        })
-      ].join("");
-
-      document.getElementById("purchaseGrid").innerHTML = [
-        cardHtml({
-          title: "StockOut - top 100 SKU",
-          sub: "Top 100 sales vs available stock/day",
-          valueText: fmtPct(data.stockout_top100_pct),
-          currentNum: data.stockout_top100_pct,
-          prevKey: "stockout_top100_pct",
-          unitType: "pct",
-          higherIsBetter: false,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "StockOut Products",
-          sub: "Products out of stock (<=0)",
-          valueText: fmtCount(data.stockout_products_count, "Product"),
-          currentNum: data.stockout_products_count,
-          prevKey: "stockout_products_count",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: false,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "Available Products",
-          sub: "Products in stock (>0)",
-          valueText: fmtCount(data.available_products_count, "Product"),
-          currentNum: data.available_products_count,
-          prevKey: "available_products_count",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: true,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "New Products",
-          sub: "Count of products created on",
-          valueText: fmtCount(data.new_products_count, "Product"),
-          currentNum: data.new_products_count,
-          prevKey: "new_products_count",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: true,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "Products Purchased",
-          sub: "Count of products purchased",
-          valueText: fmtCount(data.products_purchased_count, "Product"),
-          currentNum: data.products_purchased_count,
-          prevKey: "products_purchased_count",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: true,
-          footerText: "Purchase"
-        }),
-        cardHtml({
-          title: "Purchase Orders",
-          sub: "Count of PO Created",
-          valueText: fmtCount(data.purchase_orders_count, "PO"),
-          currentNum: data.purchase_orders_count,
-          prevKey: "purchase_orders_count",
-          unitType: "count",
-          suffix: "PO",
-          higherIsBetter: true,
-          footerText: "Purchase"
-        }),
-        cardHtml({
-          title: "Accuracy of purchase orders",
-          sub: "Ordered qty vs billed qty",
-          valueText: fmtPct(data.po_accuracy_pct),
-          currentNum: data.po_accuracy_pct,
-          prevKey: "po_accuracy_pct",
-          unitType: "pct",
-          higherIsBetter: true,
-          footerText: "Purchase"
-        }),
-        cardHtml({
-          title: "Reciepts Date <24H",
-          sub: "Creation date vs receipt date",
-          valueText: fmtPct(data.receipts_under_24h_pct),
-          currentNum: data.receipts_under_24h_pct,
-          prevKey: "receipts_under_24h_pct",
-          unitType: "pct",
-          higherIsBetter: true,
-          footerText: "Purchase"
-        }),
-        cardHtml({
-          title: "Gorss Margin MAS",
-          sub: "MAS sales with Margin",
-          valueText: fmtPct(data.gross_margin_mas_pct),
-          currentNum: data.gross_margin_mas_pct,
-          prevKey: "gross_margin_mas_pct",
-          unitType: "pct",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Gross Margin Horeca",
-          sub: "Horeca sales with Margin",
-          valueText: fmtPct(data.gross_margin_horeca_pct),
-          currentNum: data.gross_margin_horeca_pct,
-          prevKey: "gross_margin_horeca_pct",
-          unitType: "pct",
-          higherIsBetter: true,
-          footerText: "Sales Reporting"
-        }),
-        cardHtml({
-          title: "Margin <= 1%",
-          sub: "Sale price vs List Price",
-          valueText: fmtCount(data.margin_lte_1_pct_count, "Product"),
-          currentNum: data.margin_lte_1_pct_count,
-          prevKey: "margin_lte_1_pct_count",
-          unitType: "count",
-          suffix: "Product",
-          higherIsBetter: false,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "Variance of Prices",
-          sub: "PO price variance messages",
-          valueText: fmtCount(data.variance_of_prices_count, "PO"),
-          currentNum: data.variance_of_prices_count,
-          prevKey: "variance_of_prices_count",
-          unitType: "count",
-          suffix: "PO",
-          higherIsBetter: false,
-          footerText: "Purchase Orders"
-        })
-      ].join("");
-
-      document.getElementById("logisticsGrid").innerHTML = [
-        cardHtml({
-          title: "Inventory Days",
-          sub: "Remaining Qty / Avg Qty sold/day (90d)",
-          valueText: fmtCount(data.inventory_days, "Days"),
-          currentNum: data.inventory_days,
-          prevKey: "inventory_days",
-          unitType: "count",
-          suffix: "Days",
-          higherIsBetter: false,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "Internal Transfers",
-          sub: "Count of Internal transfers",
-          valueText: fmtCount(data.internal_transfers_count, "Transfers"),
-          currentNum: data.internal_transfers_count,
-          prevKey: "internal_transfers_count",
-          unitType: "count",
-          suffix: "Transfers",
-          higherIsBetter: false,
-          footerText: "Inventory Operations"
-        }),
-        cardHtml({
-          title: "Company Transfers",
-          sub: "Orders with partner MAS or Horeca Smart",
-          valueText: fmtCount(data.company_transfers_count, "Transfers"),
-          currentNum: data.company_transfers_count,
-          prevKey: "company_transfers_count",
-          unitType: "count",
-          suffix: "Transfers",
-          higherIsBetter: false,
-          footerText: "Sales Orders"
-        }),
-        cardHtml({
-          title: "NearExpire Products",
-          sub: "Expired or near expire products",
-          valueText: fmtCount(data.nearexpire_products_count),
-          currentNum: data.nearexpire_products_count,
-          prevKey: "nearexpire_products_count",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Inventory"
-        }),
-        cardHtml({
-          title: "Returns Count > Value",
-          sub: "Orders with nothing to invoice",
-          valueText: fmtCount(data.returns_count),
-          currentNum: data.returns_count,
-          prevKey: "returns_count",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Sales Orders"
-        }),
-        cardHtml({
-          title: "Returns MAS",
-          sub: `Exact: ${fmtExactEGP(data.returns_mas_val)}`,
-          valueText: fmtMoneyShort(data.returns_mas_val, true),
-          exactTitle: fmtExactEGP(data.returns_mas_val),
-          currentNum: data.returns_mas_val,
-          prevKey: "returns_mas_val",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "Sales Orders"
-        }),
-        cardHtml({
-          title: "Returns Horeca",
-          sub: `Exact: ${fmtExactEGP(data.returns_horeca_val)}`,
-          valueText: fmtMoneyShort(data.returns_horeca_val, true),
-          exactTitle: fmtExactEGP(data.returns_horeca_val),
-          currentNum: data.returns_horeca_val,
-          prevKey: "returns_horeca_val",
-          unitType: "money",
-          higherIsBetter: false,
-          footerText: "Sales Orders"
-        }),
-        cardHtml({
-          title: "Orders To Validate",
-          sub: "Waiting or ready (Before Today)",
-          valueText: fmtCount(data.orders_to_validate_count, "Order"),
-          currentNum: data.orders_to_validate_count,
-          prevKey: "orders_to_validate_count",
-          unitType: "count",
-          suffix: "Order",
-          higherIsBetter: false,
-          footerText: "Inventory Operations"
-        }),
-        cardHtml({
-          title: "Validate > 11:00 AM",
-          sub: "Scheduled date vs transfer date",
-          valueText: fmtPct(data.validate_after_11am_pct),
-          currentNum: data.validate_after_11am_pct,
-          prevKey: "validate_after_11am_pct",
-          unitType: "pct",
-          higherIsBetter: false,
-          footerText: "Inventory Operations"
-        }),
-        cardHtml({
-          title: "Orders < 3000 MAs",
-          sub: "Total <= 3000 MAS",
-          valueText: fmtCount(data.orders_lt_3000_mas),
-          currentNum: data.orders_lt_3000_mas,
-          prevKey: "orders_lt_3000_mas",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Sales Orders"
-        }),
-        cardHtml({
-          title: "Orders < 3000 Horeca",
-          sub: "Total <= 3000 Horeca",
-          valueText: fmtCount(data.orders_lt_3000_horeca),
-          currentNum: data.orders_lt_3000_horeca,
-          prevKey: "orders_lt_3000_horeca",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Sales Orders"
-        })
-      ].join("");
-
-      document.getElementById("marketingGrid").innerHTML = [
-        cardHtml({
-          title: "Views",
-          sub: "Social Media • Meta",
-          valueText: fmtCount(data.marketing_views_count),
-          currentNum: data.marketing_views_count,
-          prevKey: "marketing_views_count",
-          unitType: "count",
-          higherIsBetter: true,
-          footerText: "Marketing Department"
-        })
-      ].join("");
-
-      document.getElementById("csGrid").innerHTML = [
-        cardHtml({
-          title: "Count Of Tickets",
-          sub: "Help desk • Tickets",
-          valueText: fmtCount(data.cs_tickets_count),
-          currentNum: data.cs_tickets_count,
-          prevKey: "cs_tickets_count",
-          unitType: "count",
-          higherIsBetter: false,
-          footerText: "Customer Service"
-        })
-      ].join("");
-    }
-
-    async function loadScorecard() {
-      const statusEl = document.getElementById("statusText");
-      statusEl.textContent = "Refreshing live data from Supabase...";
-
-      const p_from = document.getElementById("dateFrom").value || null;
-      const p_to = document.getElementById("dateTo").value || null;
-
-      const { data, error } = await sb.rpc("get_scorecard_by_date", {
-        p_from,
-        p_to,
-        p_company: null
-      });
-
-      if (error || !data) {
-        statusEl.textContent = `Error: ${error?.message || "No data returned"}`;
-        return;
-      }
-
-      latestData = data;
-      renderAllCards(data);
-      statusEl.textContent = `Last updated: ${new Date().toLocaleTimeString("en-US")}`;
-    }
-
-    loadScorecard();
-  </script>
-</body>
-</html>
+-- ==============================================================================
+-- 1. UPDATED RPC FUNCTION: public.get_scorecard_by_date(p_from, p_to)
+-- ==============================================================================
+CREATE OR REPLACE FUNCTION public.get_scorecard_by_date(
+  p_from date DEFAULT NULL,
+  p_to date DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+  v_budget numeric := 100000;
+  v_gl_all jsonb := '{}'::jsonb;
+  v_gl_period jsonb := '{}'::jsonb;
+  v_inv jsonb := '{}'::jsonb;
+  v_so jsonb := '{}'::jsonb;
+  v_ext jsonb := '{}'::jsonb;
+  v_ref_date date := COALESCE(p_to, CURRENT_DATE);
+  v_has_ext_table boolean := FALSE;
+BEGIN
+  -- 1. Read manual expenses budget (unified default = 100000)
+  SELECT COALESCE(budget_amount, 100000)
+  INTO v_budget
+  FROM public.budget_settings
+  WHERE metric_key = 'expenses_budget'
+  LIMIT 1;
+
+  v_budget := COALESCE(v_budget, 100000);
+
+  -- 2. General Ledger normalized rows
+  WITH gl_norm AS (
+    SELECT
+      TRIM(COALESCE(to_jsonb(g)->>'account_code', to_jsonb(g)->>'code', '')) AS acc_code,
+      regexp_replace(
+        LOWER(COALESCE(to_jsonb(g)->>'account_name', to_jsonb(g)->>'name', to_jsonb(g)->>'account', '')),
+        '[أإآ]', 'ا', 'g'
+      ) AS acc_name_norm,
+      LOWER(COALESCE(to_jsonb(g)->>'account_type', to_jsonb(g)->>'type', to_jsonb(g)->>'internal_type', '')) AS acc_type,
+      NULLIF(TRIM(COALESCE(to_jsonb(g)->>'partner_id', to_jsonb(g)->>'partner_name', '')), '') AS partner_val,
+      COALESCE(NULLIF(to_jsonb(g)->>'debit', '')::numeric, 0) AS debit,
+      COALESCE(NULLIF(to_jsonb(g)->>'credit', '')::numeric, 0) AS credit,
+      COALESCE(
+        NULLIF(LEFT(COALESCE(
+          to_jsonb(g)->>'date',
+          to_jsonb(g)->>'move_date',
+          to_jsonb(g)->>'accounting_date',
+          to_jsonb(g)->>'entry_date',
+          to_jsonb(g)->>'created_at'
+        ), 10), '')::date,
+        CURRENT_DATE
+      ) AS dt,
+      LOWER(COALESCE(to_jsonb(g)->>'state', to_jsonb(g)->>'parent_state', 'posted')) AS st
+    FROM public.gl_entries g
+  ),
+  gl_posted_all AS (
+    SELECT *
+    FROM gl_norm
+    WHERE st = 'posted'
+  ),
+  gl_posted_period AS (
+    SELECT *
+    FROM gl_posted_all
+    WHERE (p_from IS NULL OR dt >= p_from)
+      AND (p_to IS NULL OR dt <= p_to)
+  )
+  SELECT jsonb_build_object(
+    'total_payable_local', COALESCE(SUM(CASE WHEN acc_code LIKE '2201001%' THEN credit - debit ELSE 0 END), 0),
+    'total_receivable_gl', COALESCE(SUM(CASE WHEN acc_code LIKE '1204001%' THEN debit - credit ELSE 0 END), 0),
+    'journals_no_partner_count', COUNT(*) FILTER (
+      WHERE (acc_code LIKE '1204001%' OR acc_code LIKE '2201001%' OR acc_code LIKE '1209001%' OR acc_code LIKE '1209002%')
+        AND partner_val IS NULL
+    )
+  )
+  INTO v_gl_all
+  FROM gl_posted_all;
+
+  SELECT jsonb_build_object(
+    'pending_custodies_gl', COALESCE(SUM(
+      CASE WHEN acc_code LIKE '1209001%' OR acc_name_norm LIKE '%عهد%' THEN debit - credit ELSE 0 END
+    ), 0),
+    'pending_loans_gl', COALESCE(SUM(
+      CASE WHEN acc_code LIKE '1209002%' OR acc_name_norm LIKE '%سلف%' THEN debit - credit ELSE 0 END
+    ), 0),
+    'expenses_actual', COALESCE(SUM(
+      CASE
+        WHEN acc_type LIKE '%expense%'
+          OR (acc_type = '' AND acc_code ~ '^(421|441|5|6)')
+        THEN debit - credit
+        ELSE 0
+      END
+    ), 0),
+    'gl_rows_matched', COUNT(*)
+  )
+  INTO v_gl_period
+  FROM gl_posted_period;
+
+  -- 3. Invoices & Bills (with Cairo timezone normalization & cumulative open reconciliation)
+  WITH inv_norm AS (
+    SELECT
+      LOWER(COALESCE(to_jsonb(i)->>'move_type', '')) AS move_type,
+      LOWER(COALESCE(to_jsonb(i)->>'state', 'posted')) AS st,
+      COALESCE(
+        NULLIF(LOWER(COALESCE(to_jsonb(i)->>'invoice_has_outstanding', to_jsonb(i)->>'has_outstanding', '')), '')::boolean,
+        COALESCE(NULLIF(to_jsonb(i)->>'reconciled', '')::boolean, FALSE) = FALSE
+      ) AS has_outstanding,
+      COALESCE(NULLIF(to_jsonb(i)->>'amount_total', '')::numeric, 0) AS amt_total,
+      COALESCE(NULLIF(to_jsonb(i)->>'amount_residual', '')::numeric, 0) AS amt_res,
+      COALESCE(
+        NULLIF(LEFT(COALESCE(
+          to_jsonb(i)->>'accounting_date',
+          to_jsonb(i)->>'date',
+          to_jsonb(i)->>'invoice_date',
+          to_jsonb(i)->>'create_date'
+        ), 10), '')::date,
+        CURRENT_DATE
+      ) AS acct_dt,
+      COALESCE(
+        NULLIF(LEFT(COALESCE(
+          to_jsonb(i)->>'invoice_date',
+          to_jsonb(i)->>'date',
+          to_jsonb(i)->>'create_date'
+        ), 10), '')::date,
+        CURRENT_DATE
+      ) AS inv_dt,
+      NULLIF(LEFT(COALESCE(to_jsonb(i)->>'invoice_date_due', to_jsonb(i)->>'due_date', ''), 10), '')::date AS due_dt,
+      (NULLIF(COALESCE(to_jsonb(i)->>'create_date', to_jsonb(i)->>'created_at', ''), '')::timestamptz AT TIME ZONE 'Africa/Cairo') AS created_ts,
+      (NULLIF(COALESCE(to_jsonb(i)->>'delivery_date', to_jsonb(i)->>'commitment_date', to_jsonb(i)->>'effective_date', ''), '')::timestamptz AT TIME ZONE 'Africa/Cairo') AS deliv_ts
+    FROM public.invoices_bills i
+  ),
+  inv_open_all AS (
+    SELECT *
+    FROM inv_norm
+    WHERE st = 'posted'
+      AND has_outstanding = TRUE
+  ),
+  inv_active_period AS (
+    SELECT *
+    FROM inv_norm
+    WHERE st = 'posted'
+      AND (p_from IS NULL OR inv_dt >= p_from)
+      AND (p_to IS NULL OR inv_dt <= p_to)
+  ),
+  inv_cancelled_period AS (
+    SELECT *
+    FROM inv_norm
+    WHERE st = 'cancel'
+      AND move_type = 'out_invoice'
+      AND (p_from IS NULL OR acct_dt >= p_from)
+      AND (p_to IS NULL OR acct_dt <= p_to)
+  )
+  SELECT jsonb_build_object(
+    'unreconciled_bills_count', (SELECT COUNT(*) FROM inv_open_all WHERE move_type LIKE 'in_%'),
+    'unreconciled_invoices_count', (SELECT COUNT(*) FROM inv_open_all WHERE move_type = 'out_invoice'),
+    'invoicing_after_11am_count', (
+      SELECT COUNT(*) FROM inv_active_period
+      WHERE move_type = 'out_invoice'
+        AND created_ts IS NOT NULL
+        AND EXTRACT(HOUR FROM created_ts) >= 11
+    ),
+    'invoicing_after_11am_pct', COALESCE((
+      SELECT ROUND(
+        100.0 * COUNT(*) FILTER (WHERE move_type = 'out_invoice' AND created_ts IS NOT NULL AND EXTRACT(HOUR FROM created_ts) >= 11)
+        / NULLIF(COUNT(*) FILTER (WHERE move_type = 'out_invoice' AND created_ts IS NOT NULL), 0),
+      2) FROM inv_active_period
+    ), 0),
+    'invoicing_over_24h_count', (
+      SELECT COUNT(*) FROM inv_active_period
+      WHERE move_type = 'out_invoice'
+        AND created_ts IS NOT NULL
+        AND deliv_ts IS NOT NULL
+        AND EXTRACT(DOW FROM deliv_ts) <> 5
+        AND EXTRACT(EPOCH FROM (created_ts - deliv_ts)) > 86400
+    ),
+    'invoicing_over_24h_excl_friday_pct', COALESCE((
+      SELECT ROUND(
+        100.0 * COUNT(*) FILTER (
+          WHERE move_type = 'out_invoice'
+            AND created_ts IS NOT NULL
+            AND deliv_ts IS NOT NULL
+            AND EXTRACT(DOW FROM deliv_ts) <> 5
+            AND EXTRACT(EPOCH FROM (created_ts - deliv_ts)) > 86400
+        ) / NULLIF(COUNT(*) FILTER (WHERE move_type = 'out_invoice' AND created_ts IS NOT NULL AND deliv_ts IS NOT NULL), 0),
+      2) FROM inv_active_period
+    ), 0),
+    'cancelled_invoices_count', (SELECT COUNT(*) FROM inv_cancelled_period),
+    'total_collected_millions', (
+      SELECT ROUND(COALESCE(SUM(CASE WHEN move_type = 'out_invoice' THEN GREATEST(amt_total - amt_res, 0) ELSE 0 END), 0) / 1000000.0, 2)
+      FROM inv_active_period
+    ),
+    'due_over_60_days_millions', (
+      SELECT ROUND(COALESCE(SUM(CASE WHEN move_type = 'out_invoice' AND amt_res > 0 AND due_dt IS NOT NULL AND (v_ref_date - due_dt) > 60 THEN amt_res ELSE 0 END), 0) / 1000000.0, 2)
+      FROM inv_norm
+      WHERE st = 'posted'
+    )
+  ) INTO v_inv;
+
+  -- 4. Sales Orders
+  WITH so_norm AS (
+    SELECT
+      LOWER(COALESCE(to_jsonb(s)->>'state', '')) AS st,
+      LOWER(COALESCE(to_jsonb(s)->>'invoice_status', '')) AS inv_st,
+      COALESCE(NULLIF(to_jsonb(s)->>'amount_total', '')::numeric, 0) AS amt,
+      COALESCE(
+        NULLIF(LEFT(COALESCE(
+          to_jsonb(s)->>'date_order',
+          to_jsonb(s)->>'create_date',
+          to_jsonb(s)->>'date'
+        ), 10), '')::date,
+        CURRENT_DATE
+      ) AS ord_dt,
+      NULLIF(LEFT(COALESCE(
+        to_jsonb(s)->>'delivery_date',
+        to_jsonb(s)->>'commitment_date',
+        to_jsonb(s)->>'effective_date',
+        ''
+      ), 10), '')::date AS deliv_dt
+    FROM public.sales_orders s
+  ),
+  so_filt AS (
+    SELECT *
+    FROM so_norm
+    WHERE (p_from IS NULL OR ord_dt >= p_from)
+      AND (p_to IS NULL OR ord_dt <= p_to)
+  )
+  SELECT jsonb_build_object(
+    'orders_to_invoice_before_today', (
+      SELECT COUNT(*) FROM so_norm
+      WHERE inv_st = 'to invoice'
+        AND deliv_dt IS NOT NULL
+        AND deliv_dt < CURRENT_DATE
+    ),
+    'so_total_orders', COUNT(*) FILTER (WHERE st IN ('sale', 'done')),
+    'so_total_gmv_millions', ROUND(COALESCE(SUM(CASE WHEN st IN ('sale', 'done') THEN amt ELSE 0 END), 0) / 1000000.0, 2)
+  )
+  INTO v_so
+  FROM so_filt;
+
+  -- 5. Optional External Metrics Staging Table (if created & synced from Google Sheets / Odoo / Meta)
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'external_scorecard_metrics'
+  ) INTO v_has_ext_table;
+
+  IF v_has_ext_table THEN
+    EXECUTE $ext$
+      SELECT COALESCE(jsonb_object_agg(metric_key, metric_value), '{}'::jsonb)
+      FROM public.external_scorecard_metrics
+      WHERE ($1::date IS NULL OR period_to IS NULL OR period_to >= $1::date)
+        AND ($2::date IS NULL OR period_from IS NULL OR period_from <= $2::date)
+    $ext$ INTO v_ext USING p_from, p_to;
+  END IF;
+
+  RETURN COALESCE(v_ext, '{}'::jsonb) || v_gl_all || v_gl_period || v_inv || v_so || jsonb_build_object(
+    'expenses_budget_manual', v_budget,
+    'expenses_budget_over_pct', CASE
+      WHEN v_budget > 0 THEN ROUND((COALESCE((v_gl_period->>'expenses_actual')::numeric, 0) / v_budget) * 100.0, 2)
+      ELSE 0
+    END,
+    'over_budget_amount', GREATEST(0, COALESCE((v_gl_period->>'expenses_actual')::numeric, 0) - v_budget)
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_scorecard_by_date(date, date) TO anon, authenticated;
+
+-- ==============================================================================
+-- 2. OPTIONAL STAGING TABLE FOR NON-SUPABASE SOURCES (Google Sheets / Odoo / Meta)
+-- ==============================================================================
+CREATE TABLE IF NOT EXISTS public.external_scorecard_metrics (
+  metric_key text PRIMARY KEY,
+  metric_value numeric NOT NULL,
+  period_from date NULL,
+  period_to date NULL,
+  source_name text NULL,
+  updated_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE public.external_scorecard_metrics ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE tablename = 'external_scorecard_metrics' AND policyname = 'Allow public read external_scorecard_metrics'
+  ) THEN
+    CREATE POLICY "Allow public read external_scorecard_metrics"
+      ON public.external_scorecard_metrics
+      FOR SELECT
+      TO anon, authenticated
+      USING (true);
+  END IF;
+END $$;
