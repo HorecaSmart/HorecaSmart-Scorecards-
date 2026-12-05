@@ -52,6 +52,10 @@ h1{margin:0;font-size:1.35rem;color:var(--navy)}
 .tip{position:relative;display:inline-block}.tip>b{cursor:help;display:inline-flex;width:17px;height:17px;border-radius:50%;background:var(--neutral-bg);color:var(--text-muted);font-size:.7rem;align-items:center;justify-content:center}
 .tip>span{display:none;position:absolute;right:0;bottom:22px;z-index:5;width:250px;background:var(--navy);color:#fff;padding:8px 10px;border-radius:8px;font-size:.74rem;line-height:1.4;font-weight:500}
 body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display:block}
+.rocks{margin-top:16px;border-top:2px solid var(--border);padding-top:14px}
+.rocks-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-weight:800;color:var(--navy)}
+.rock{display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(160px,2fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px dashed var(--border);font-size:.86rem}
+@media(max-width:640px){.rock{grid-template-columns:1fr}}
 .skel{opacity:.5;animation:p 1s infinite alternate}@keyframes p{to{opacity:.9}}
 @media(max-width:640px){body{padding:10px}.grid{grid-template-columns:1fr}.logo{height:42px}}
 </style>
@@ -304,9 +308,58 @@ function cardHtml(k, compact) {
     <div class="foot"><span>${esc(k.s)}</span>${link}</div></div>`;
 }
 
+/* ---------- Q3 Rocks (Weekly Meeting 28-Nov deck, "Our Rocks Q3") ---------- */
+const ROCKS = {
+  collection: [
+    {t:"Collection On Time", op:">=", v:90, f:"pct"},
+    {t:"DSO", op:"<=", v:35, f:"days", parts:[["MAS Credit","dso_mas_credit"],["MAS Cash","dso_mas_cash"],["Horeca Credit","dso_horeca_credit"],["Horeca Cash","dso_horeca_cash"],["Other","dso_other"]]},
+    {t:"Due > 60 Days", op:"<=", v:5, f:"pct", key:"aged_over_60_pct"}],
+  sales: [
+    {t:"Active Customers", op:">=", v:650, f:"count", kpi:"Active Customers"},
+    {t:"Retention Rate", op:">=", v:80, f:"pct", kpi:"Retention Rate"}],
+  logistics: [
+    {t:"ATP", op:">=", v:97, f:"pct"},
+    {t:"OTIF", op:">=", v:95, f:"pct"}],
+  company: [{t:"SOPs", op:">=", v:100, f:"pct"}]
+};
+const rockNum = x => nv(x) || !Number.isFinite(Number(x)) ? null : Number(x);
+const rockMet = (r, v) => r.op === ">=" ? v >= r.v : v <= r.v;
+const rockFmt = (r, v) => r.f === "pct" ? `${Math.round(v * 10) / 10}%` : r.f === "days" ? `${Math.round(v * 10) / 10} days` : Math.round(v).toLocaleString("en-US");
+function rockEval(r) {
+  const target = `Target ${r.op} ${rockFmt(r, r.v)}`;
+  if (r.parts) {
+    const vals = r.parts.map(([n, key]) => [n, cur ? rockNum(cur[key]) : null]);
+    const detail = vals.map(([n, v]) => `${n}: ${v === null ? "—" : Math.round(v * 10) / 10}${v === null ? "" : rockMet(r, v) ? " ✓" : " ✗"}`).join(" • ");
+    if (vals.some(([, v]) => v === null)) return {target, detail, state:"na"};
+    const ok = vals.filter(([, v]) => rockMet(r, v)).length;
+    return {target, detail, state: ok === vals.length ? "met" : "no", pct: ok / vals.length * 100, text: `${ok}/${vals.length} segments on target`};
+  }
+  const k = r.kpi ? K.find(x => x.t === r.kpi) : null;
+  const v = !cur ? null : k ? rockNum(getVal(k, cur)) : r.key ? rockNum(cur[r.key]) : null;
+  if (v === null) return {target, detail: r.key || r.kpi ? "No data returned" : "Not connected in the dashboard yet", state:"na"};
+  const met = rockMet(r, v);
+  const pct = met ? 100 : r.op === ">=" ? v / r.v * 100 : r.v / v * 100;
+  const gap = met ? "" : r.op === ">=" ? ` • Need +${rockFmt(r, r.v - v)}` : ` • Reduce by ${rockFmt(r, v - r.v)}`;
+  return {target, detail: `Actual: ${rockFmt(r, v)}${gap}${k && k.assume ? " • Assumed definition" : ""}`, state: met ? "met" : "no", pct, text: `${Math.floor(pct)}% of target`};
+}
+function rocksHtml(list, title) {
+  if (!list) return `<div class="rocks-head"><span class="muted">No Q3 Rock for this department</span></div>`;
+  const rows = list.map(r => [r, rockEval(r)]);
+  const met = rows.filter(([, e]) => e.state === "met").length, na = rows.filter(([, e]) => e.state === "na").length;
+  return `<div class="rocks-head"><span>${title}</span><span class="badge ${met === rows.length ? "b-good" : "b-neu"}">Achieved ${met} of ${rows.length}${na ? ` • ${na} not measured` : ""}</span></div>` +
+    rows.map(([r, e]) => `<div class="rock"><div><b>${esc(r.t)}</b><div class="muted">${esc(e.target)}</div></div>
+      <div>${e.state === "na" ? "" : `<div class="bar"><i style="width:${Math.min(100, e.pct)}%"></i></div><div class="muted">${esc(e.text)}</div>`}<div class="muted">${esc(e.detail)}</div></div>
+      <span class="badge ${e.state === "met" ? "b-good" : e.state === "no" ? "b-bad" : "b-neu"}">${e.state === "met" ? "Achieved" : e.state === "no" ? "Not yet" : "Not measured"}</span></div>`).join("");
+}
+function renderRocks() {
+  DEPTS.forEach(([id]) => { document.getElementById("rocks-" + id).innerHTML = rocksHtml(ROCKS[id], "Q3 Rocks"); });
+  document.getElementById("rocks-company").innerHTML = rocksHtml(ROCKS.company, "Company Rock (Q3)");
+}
+
 const sectionKpis = id => K.filter(k => k.d === id).sort((a, b) => ORDER.indexOf(a.t) - ORDER.indexOf(b.t));
 
 function renderAll() {
+  renderRocks();
   DEPTS.forEach(([id]) => { document.getElementById("grid-" + id).innerHTML = sectionKpis(id).map(k => cardHtml(k)).join(""); });
   DEPTS.forEach(([id]) => {
     const ks = sectionKpis(id), c = ks.filter(k => getVal(k, cur) !== null).length;
@@ -319,7 +372,8 @@ function renderAll() {
   document.getElementById("sectionTabs").innerHTML = `<button class="tab-btn active" data-sec="all">All Sections</button>` +
     DEPTS.map(([id, tab]) => `<button class="tab-btn" data-sec="${id}">${tab}</button>`).join("");
   document.getElementById("sections").innerHTML = DEPTS.map(([id, , name]) =>
-    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div></div>`).join("");
+    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("") +
+    `<div class="card" id="rocks-company"></div>`;
   document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => setSection(b.dataset.sec, b));
   const dark = (() => { try { return localStorage.getItem("hs-theme") === "dark"; } catch (e) { return false; } })();
   if (dark) document.body.classList.add("dark");
