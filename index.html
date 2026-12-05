@@ -54,8 +54,8 @@ h1{margin:0;font-size:1.35rem;color:var(--navy)}
 body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display:block}
 .rocks{margin-top:16px;border-top:2px solid var(--border);padding-top:14px}
 .rocks-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-weight:800;color:var(--navy)}
-.rock{display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(160px,2fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px dashed var(--border);font-size:.86rem}
-@media(max-width:640px){.rock{grid-template-columns:1fr}}
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.gauge{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .skel{opacity:.5;animation:p 1s infinite alternate}@keyframes p{to{opacity:.9}}
 @media(max-width:640px){body{padding:10px}.grid{grid-template-columns:1fr}.logo{height:42px}}
 </style>
@@ -84,7 +84,7 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
       <label class="muted">To <input type="date" id="dateTo" class="btn" onchange="loadScorecard()" /></label>
       <button class="btn" onclick="clearDates()">Clear Dates</button>
     </div>
-    <span id="statusText" class="muted">Loading…</span>
+    <div class="group"><span id="odooSync" class="period">Last Odoo sync: …</span><span id="statusText" class="muted">Loading…</span></div>
   </div>
   <div class="banner" id="errBanner"></div>
 
@@ -311,16 +311,16 @@ function cardHtml(k, compact) {
 /* ---------- Q3 Rocks (Weekly Meeting 28-Nov deck, "Our Rocks Q3") ---------- */
 const ROCKS = {
   collection: [
-    {t:"Collection On Time", op:">=", v:90, f:"pct"},
+    {t:"Collection On Time", op:">=", v:90, f:"pct", kpi:"Collection Variance", inv:true},
     {t:"DSO", op:"<=", v:35, f:"days", parts:[["MAS Credit","dso_mas_credit"],["MAS Cash","dso_mas_cash"],["Horeca Credit","dso_horeca_credit"],["Horeca Cash","dso_horeca_cash"],["Other","dso_other"]]},
     {t:"Due > 60 Days", op:"<=", v:5, f:"pct", key:"aged_over_60_pct"}],
   sales: [
     {t:"Active Customers", op:">=", v:650, f:"count", kpi:"Active Customers"},
     {t:"Retention Rate", op:">=", v:80, f:"pct", kpi:"Retention Rate"}],
+  purchase: [
+    {t:"ATP", op:">=", v:97, f:"pct", kpi:"StockOut – Top 100 SKU", inv:true}],
   logistics: [
-    {t:"ATP", op:">=", v:97, f:"pct"},
     {t:"OTIF", op:">=", v:95, f:"pct"}],
-  company: [{t:"SOPs", op:">=", v:100, f:"pct"}]
 };
 const rockNum = x => nv(x) || !Number.isFinite(Number(x)) ? null : Number(x);
 const rockMet = (r, v) => r.op === ">=" ? v >= r.v : v <= r.v;
@@ -332,28 +332,38 @@ function rockEval(r) {
     const detail = vals.map(([n, v]) => `${n}: ${v === null ? "—" : Math.round(v * 10) / 10}${v === null ? "" : rockMet(r, v) ? " ✓" : " ✗"}`).join(" • ");
     if (vals.some(([, v]) => v === null)) return {target, detail, state:"na"};
     const ok = vals.filter(([, v]) => rockMet(r, v)).length;
-    return {target, detail, state: ok === vals.length ? "met" : "no", pct: ok / vals.length * 100, text: `${ok}/${vals.length} segments on target`};
+    return {target, detail, state: ok === vals.length ? "met" : "no", pct: ok / vals.length * 100, big: `${ok}/${vals.length}`, sub: "segments on target", text: `${ok}/${vals.length} segments on target`};
   }
   const k = r.kpi ? K.find(x => x.t === r.kpi) : null;
-  const v = !cur ? null : k ? rockNum(getVal(k, cur)) : r.key ? rockNum(cur[r.key]) : null;
-  if (v === null) return {target, detail: r.key || r.kpi ? "No data returned" : "Not connected in the dashboard yet", state:"na"};
+  const raw = !cur ? null : k ? rockNum(getVal(k, cur)) : r.key ? rockNum(cur[r.key]) : null;
+  const v = raw === null ? null : r.inv ? 100 - raw : raw;   // inv: rock = 100% - card value
+  if (v === null) return {target, detail: r.key || r.kpi ? `No data returned${r.kpi ? " for " + r.kpi : ""}` : "Not connected in the dashboard yet", state:"na"};
   const met = rockMet(r, v);
   const pct = met ? 100 : r.op === ">=" ? v / r.v * 100 : r.v / v * 100;
   const gap = met ? "" : r.op === ">=" ? ` • Need +${rockFmt(r, r.v - v)}` : ` • Reduce by ${rockFmt(r, v - r.v)}`;
-  return {target, detail: `Actual: ${rockFmt(r, v)}${gap}${k && k.assume ? " • Assumed definition" : ""}`, state: met ? "met" : "no", pct, text: `${Math.floor(pct)}% of target`};
+  const src = r.inv ? ` (100% − ${r.kpi} ${rockFmt(r, raw)})` : "";
+  return {target, detail: `Actual: ${rockFmt(r, v)}${src}${gap}${k && k.assume ? " • Assumed definition" : ""}`, state: met ? "met" : "no", pct, big: rockFmt(r, v).replace(" days", ""), sub: `Actual • reached ${Math.floor(pct)}% of target`, text: `${Math.floor(pct)}% of target`};
+}
+function rockGauge(e) {
+  const na = e.state === "na", p = na ? 0 : Math.max(0, Math.min(100, e.pct));
+  const color = e.state === "met" ? "#16a34a" : p >= 90 ? "#d97706" : "#dc2626";
+  const arc = "M 15 70 A 55 55 0 0 1 125 70";
+  return `<svg viewBox="0 0 140 80" width="170" role="img" aria-label="${na ? "Not measured" : Math.floor(p) + "%"}">
+    <path d="${arc}" fill="none" stroke="var(--neutral-bg)" stroke-width="14"/>
+    ${p > 0 ? `<path d="${arc}" fill="none" stroke="${color}" stroke-width="14" pathLength="100" stroke-dasharray="${p} 100"/>` : ""}
+    <text x="70" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="var(--navy)">${na ? "—" : e.big}</text></svg>${na ? "" : `<div class="muted">${e.sub}</div>`}`;
 }
 function rocksHtml(list, title) {
   if (!list) return `<div class="rocks-head"><span class="muted">No Q3 Rock for this department</span></div>`;
   const rows = list.map(r => [r, rockEval(r)]);
   const met = rows.filter(([, e]) => e.state === "met").length, na = rows.filter(([, e]) => e.state === "na").length;
-  return `<div class="rocks-head"><span>${title}</span><span class="badge ${met === rows.length ? "b-good" : "b-neu"}">Achieved ${met} of ${rows.length}${na ? ` • ${na} not measured` : ""}</span></div>` +
-    rows.map(([r, e]) => `<div class="rock"><div><b>${esc(r.t)}</b><div class="muted">${esc(e.target)}</div></div>
-      <div>${e.state === "na" ? "" : `<div class="bar"><i style="width:${Math.min(100, e.pct)}%"></i></div><div class="muted">${esc(e.text)}</div>`}<div class="muted">${esc(e.detail)}</div></div>
-      <span class="badge ${e.state === "met" ? "b-good" : e.state === "no" ? "b-bad" : "b-neu"}">${e.state === "met" ? "Achieved" : e.state === "no" ? "Not yet" : "Not measured"}</span></div>`).join("");
+  return `<div class="rocks-head"><span>${title}</span><span class="badge ${met === rows.length ? "b-good" : "b-neu"}">Achieved ${met} of ${rows.length}${na ? ` • ${na} not measured` : ""}</span></div><div class="gauges">` +
+    rows.map(([r, e]) => `<div class="gauge"><b>${esc(r.t)}</b><div class="muted">${esc(e.target)}</div>${rockGauge(e)}
+      <span class="badge ${e.state === "met" ? "b-good" : e.state === "no" ? "b-bad" : "b-neu"}">${e.state === "met" ? "Achieved" : e.state === "no" ? "Not yet" : "Not measured"}</span>
+      <div class="muted">${esc(e.detail)}</div></div>`).join("") + `</div>`;
 }
 function renderRocks() {
   DEPTS.forEach(([id]) => { document.getElementById("rocks-" + id).innerHTML = rocksHtml(ROCKS[id], "Q3 Rocks"); });
-  document.getElementById("rocks-company").innerHTML = rocksHtml(ROCKS.company, "Company Rock (Q3)");
 }
 
 const sectionKpis = id => K.filter(k => k.d === id).sort((a, b) => ORDER.indexOf(a.t) - ORDER.indexOf(b.t));
@@ -372,8 +382,7 @@ function renderAll() {
   document.getElementById("sectionTabs").innerHTML = `<button class="tab-btn active" data-sec="all">All Sections</button>` +
     DEPTS.map(([id, tab]) => `<button class="tab-btn" data-sec="${id}">${tab}</button>`).join("");
   document.getElementById("sections").innerHTML = DEPTS.map(([id, , name]) =>
-    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("") +
-    `<div class="card" id="rocks-company"></div>`;
+    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("");
   document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => setSection(b.dataset.sec, b));
   const dark = (() => { try { return localStorage.getItem("hs-theme") === "dark"; } catch (e) { return false; } })();
   if (dark) document.body.classList.add("dark");
@@ -513,7 +522,17 @@ async function applyCollectionTeam(data, p_from, p_to) {
   return null;
 }
 
+async function loadSyncTime() {   // sync_status(): last_activity = latest job sent by the Supabase sync queue
+  const el = document.getElementById("odooSync");
+  const { data: s, error } = await sb.rpc("sync_status");
+  if (error || !s || !s.last_activity) { el.textContent = "Last Odoo sync: unavailable"; return; }
+  const when = new Date(s.last_activity).toLocaleString("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
+  el.textContent = `Last Odoo sync: ${when}${s.error_text ? " • ⚠ sync error" : ""}`;
+  el.title = s.error_text || "Cairo time";
+}
+
 async function loadScorecard() {
+  loadSyncTime();
   if (SUPABASE_ANON_KEY.startsWith("PASTE")) { setErr("Set SUPABASE_ANON_KEY in the HTML first."); return; }
   const my = ++reqId, st = document.getElementById("statusText");
   const p_from = dateFrom.value || null, p_to = dateTo.value || null;
