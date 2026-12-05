@@ -370,7 +370,16 @@ async function rpcAll(p_from, p_to) {   // Finance RPC (required) + Operations R
       avg_order_mas: 173994.52
     };
   }
-  return { data: a.data ? { ...a.data, ...(b.data || {}), ...(c.data || {}), ...masOverride } : null, error: a.error };
+  const data = a.data ? { ...a.data, ...(b.data || {}), ...(c.data || {}), ...masOverride } : null;
+  const g = await sb.rpc("get_gmv", { p_from, p_to });   // GMV = Sales Analysis "Total in Currency" (price_total_invoiced)
+  if (g.error) opsWarn = (opsWarn ? opsWarn + " | " : "") + "gmv: " + g.error.message;
+  if (data) ["mas", "horeca"].forEach(k => {
+    const v = g.error || !g.data || nv(g.data["gmv_" + k]) ? null : Number(g.data["gmv_" + k]);
+    const n = Number(data[k + "_customers"]);
+    data["gmv_" + k] = v;
+    data["avg_order_" + k] = v !== null && n > 0 ? v / n : null;
+  });
+  return { data, error: a.error };
 }
 /* ---------- Expenses = whole calendar month, whatever days are filtered ---------- */
 const cairoToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Cairo" }).format(new Date());
