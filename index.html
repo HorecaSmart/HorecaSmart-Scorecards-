@@ -198,7 +198,7 @@ const K = [
  {d:"logistics",t:"Returns Count & Value",c:"Orders with invoice status Nothing to Invoice. Value = Σ (Total − Total In Currency) of those orders. % = returns ÷ all orders in the period.",s:"Sales · Orders",f:"count",sfx:"Order",b:"down",key:"returns_count",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.pct(d.returns_pct_of_orders)} of ${fmt.count(d.returns_total_orders)} orders • Value: ${fmt.money(d.returns_value)}`},
  {d:"logistics",t:"Returns MAS",c:"Share of the returns orders (Nothing to Invoice) that belong to MAS = MAS returns ÷ all returns. Value = Σ (Total − Total In Currency).",s:"Sales · Orders",f:"pct",b:"down",key:"returns_mas_pct",pk:"returns_mas_pct",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.count(d.returns_mas_count)} orders • Value: ${fmt.money(d.returns_mas_val)}`},
  {d:"logistics",t:"Returns Horeca",c:"Share of the returns orders (Nothing to Invoice) that belong to Horeca = Horeca returns ÷ all returns. Value = Σ (Total − Total In Currency).",s:"Sales · Orders",f:"pct",b:"down",key:"returns_horeca_pct",pk:"returns_horeca_pct",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.count(d.returns_horeca_count)} orders • Value: ${fmt.money(d.returns_horeca_val)}`},
- {d:"logistics",t:"Orders To Validate",assume:"Outgoing transfers in Waiting/Ready with scheduled date before today.",c:"Transfers in Waiting or Ready state dated before today. Snapshot.",s:"Inventory · Operations",f:"count",sfx:"Order",b:"down",key:"orders_to_validate_count",pk:"orders_to_validate_count",l:B+"deliveries",n:N.odoo},
+ {d:"logistics",t:"Orders To Validate",c:"Deliveries in Waiting or Ready state scheduled before today. Snapshot.",s:"Inventory · Operations",f:"count",sfx:"Order",b:"down",key:"orders_to_validate_count",pk:"orders_to_validate_count",l:B+"deliveries",n:N.odoo,sub:d=>d.orders_to_validate_total!=null?`All Waiting/Ready: ${d.orders_to_validate_total}`:""},
  {d:"logistics",t:"Validate > 11:00 AM",assume:"Share of validated deliveries whose validation time is 11:00 or later (Structure wording is ambiguous).",c:"Scheduled date compared with transfer (validation) date.",s:"Inventory · Operations",f:"pct",b:"down",key:"validate_after_11am_pct",pk:"validate_after_11am_pct",dt:1,l:B+"deliveries",n:N.odoo},
  {d:"logistics",t:"Orders < 3000 MAS",c:"MAS orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_mas",pk:"orders_lt_3000_mas",dt:1,l:B+"sales",n:N.odoo},
  {d:"logistics",t:"Orders < 3000 Horeca",c:"Horeca orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_horeca",pk:"orders_lt_3000_horeca",dt:1,l:B+"sales",n:N.odoo},
@@ -379,6 +379,12 @@ async function rpcAll(p_from, p_to) {   // Finance RPC (required) + Operations R
     data["gmv_" + k] = v;
     data["avg_order_" + k] = v !== null && n > 0 ? v / n : null;
   });
+  const o = await sb.rpc("get_orders_to_validate");   // Inventory > Deliveries: Waiting or Ready
+  if (o.error) opsWarn = (opsWarn ? opsWarn + " | " : "") + "deliveries: " + o.error.message;
+  if (data) {
+    data.orders_to_validate_count = o.error || !o.data ? null : o.data.orders_to_validate_count;
+    data.orders_to_validate_total = o.error || !o.data ? null : o.data.orders_to_validate_total;
+  }
   return { data, error: a.error };
 }
 /* ---------- Expenses = whole calendar month, whatever days are filtered ---------- */
