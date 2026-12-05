@@ -120,7 +120,7 @@ const PREV_BENCHMARKS = {   // = the values shown in the Weekly Meeting 28-11-20
   stockout_top100_pct:15,stockout_products_count:119,available_products_count:566,new_products_count:0,products_purchased_count:87,
   purchase_orders_count:55,receipts_under_24h_pct:60,gross_margin_mas_pct:11,gross_margin_horeca_pct:10,
   margin_lte_1_pct_count:12,variance_of_prices_count:7,inventory_days:26,internal_transfers_count:8,company_transfers_count:12,
-  nearexpire_products_count:75,returns_mas_val:5400000,returns_horeca_val:170000,orders_to_validate_count:13,
+  nearexpire_products_count:75,returns_mas_pct:26,returns_horeca_pct:74,returns_mas_val:5400000,returns_horeca_val:170000,orders_to_validate_count:13,
   validate_after_11am_pct:41,orders_lt_3000_mas:4,orders_lt_3000_horeca:16,marketing_views_count:53029,cs_tickets_count:34
 };
 /* Targets: ONLY the Q3 Rocks of the 28-Nov deck (slides 14-15). Status = On Track if met, At Risk if within tolerance, else Off Track. */
@@ -197,9 +197,9 @@ const K = [
  {d:"logistics",t:"Internal Transfers",c:"Count of internal transfers.",s:"Inventory · Operations",f:"count",sfx:"Transfers",b:"down",key:"internal_transfers_count",pk:"internal_transfers_count",dt:1,l:B+"action-363",n:N.odoo},
  {d:"logistics",t:"Company Transfers",assume:"Orders whose customer is partner 1 or 7 (MAS / Horeca Smart).",c:"Count of orders (state sale/done) whose customer is partner 1 or 7 — MAS / HORECA SMART.",s:"Sales · Orders",f:"count",sfx:"Transfers",b:"down",key:"company_transfers_count",pk:"company_transfers_count",dt:1,l:B+"sales",n:N.odoo},
  {d:"logistics",t:"NearExpire Products",c:"Distinct products with stock on hand whose expiration date is before today or within this month / next month (lot level).",s:"Inventory · Reporting",f:"count",b:"down",key:"nearexpire_products_count",pk:"nearexpire_products_count",l:B+"action-351",n:N.odoo,sub:d=>nv(d.nearexpire_expired_count)?"":`Value: ${nv(d.nearexpire_value)?"—":fmt.money(d.nearexpire_value)} • Expired: ${fmt.count(d.nearexpire_expired_count)} • This/next month: ${fmt.count(d.nearexpire_soon_count)}`},
- {d:"logistics",t:"Returns Count & Value",c:"Orders with invoice status Nothing to Invoice / difference between order total and invoices total.",s:"Sales · Orders",f:"count",b:"down",key:"returns_count",pk:"returns_count",dt:1,l:B+"sales",n:N.odoo},
- {d:"logistics",t:"Returns MAS",c:"Same returns logic, MAS only (count & value).",s:"Sales · Orders",f:"money",b:"down",key:"returns_mas_val",pk:"returns_mas_val",dt:1,l:B+"sales",n:N.odoo},
- {d:"logistics",t:"Returns Horeca",c:"Same returns logic, Horeca only (count & value).",s:"Sales · Orders",f:"money",b:"down",key:"returns_horeca_val",pk:"returns_horeca_val",dt:1,l:B+"sales",n:N.odoo},
+ {d:"logistics",t:"Returns Count & Value",c:"Orders with invoice status Nothing to Invoice. Value = Σ (Total − Total In Currency) of those orders. % = returns ÷ all orders in the period.",s:"Sales · Orders",f:"count",sfx:"Order",b:"down",key:"returns_count",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.pct(d.returns_pct_of_orders)} of ${fmt.count(d.returns_total_orders)} orders • Value: ${fmt.money(d.returns_value)}`},
+ {d:"logistics",t:"Returns MAS",c:"Share of the returns orders (Nothing to Invoice) that belong to MAS = MAS returns ÷ all returns. Value = Σ (Total − Total In Currency).",s:"Sales · Orders",f:"pct",b:"down",key:"returns_mas_pct",pk:"returns_mas_pct",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.count(d.returns_mas_count)} orders • Value: ${fmt.money(d.returns_mas_val)}`},
+ {d:"logistics",t:"Returns Horeca",c:"Share of the returns orders (Nothing to Invoice) that belong to Horeca = Horeca returns ÷ all returns. Value = Σ (Total − Total In Currency).",s:"Sales · Orders",f:"pct",b:"down",key:"returns_horeca_pct",pk:"returns_horeca_pct",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.count(d.returns_horeca_count)} orders • Value: ${fmt.money(d.returns_horeca_val)}`},
  {d:"logistics",t:"Orders To Validate",assume:"Outgoing transfers in Waiting/Ready with scheduled date before today.",c:"Transfers in Waiting or Ready state dated before today. Snapshot.",s:"Inventory · Operations",f:"count",sfx:"Order",b:"down",key:"orders_to_validate_count",pk:"orders_to_validate_count",l:B+"deliveries",n:N.odoo},
  {d:"logistics",t:"Validate > 11:00 AM",assume:"Share of validated deliveries whose validation time is 11:00 or later (Structure wording is ambiguous).",c:"Scheduled date compared with transfer (validation) date.",s:"Inventory · Operations",f:"pct",b:"down",key:"validate_after_11am_pct",pk:"validate_after_11am_pct",dt:1,l:B+"deliveries",n:N.odoo},
  {d:"logistics",t:"Orders < 3000 MAS",c:"MAS orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_mas",pk:"orders_lt_3000_mas",dt:1,l:B+"sales",n:N.odoo},
@@ -346,33 +346,14 @@ function prevPeriod(from, to) {
   const pt = new Date(a.getTime() - 864e5), pf = new Date(pt.getTime() - (days - 1) * 864e5);
   return [iso(pf), iso(pt)];
 }
-function clearDates() { dateFrom.value = ""; dateTo.value = ""; async function syncNow() {
-  const b = document.getElementById("syncBtn"), s = document.getElementById("syncStatus");
-  b.disabled = true; s.textContent = "Requesting sync…";
-  const { data, error } = await sb.rpc("request_sync");
-  if (error) { s.textContent = "Sync request failed: " + error.message; b.disabled = false; return; }
-  if (!data.started) { s.textContent = data.reason; if (data.running) pollSync(); else b.disabled = false; return; }
-  pollSync();
-}
-async function pollSync() {
-  const b = document.getElementById("syncBtn"), s = document.getElementById("syncStatus");
-  b.disabled = true;
-  const { data, error } = await sb.rpc("sync_status");
-  if (error) { s.textContent = "Status error: " + error.message; b.disabled = false; return; }
-  const jobs = data.jobs || [], done = jobs.filter(j => j.done).length, bad = jobs.find(j => j.error);
-  if (bad) { s.textContent = `Sync stopped at "${bad.job}" (see sync.queue)`; b.disabled = false; return; }
-  if (!jobs.length || done === jobs.length) { s.textContent = "Sync finished"; b.disabled = false; loadScorecard(); return; }
-  s.textContent = `Syncing… ${done}/${jobs.length} done (now: ${jobs.find(j => !j.done).job})`;
-  setTimeout(pollSync, 5000);
-}
-
-loadScorecard(); }
+function clearDates() { dateFrom.value = ""; dateTo.value = ""; loadScorecard(); }
 function setErr(msg) { const e = document.getElementById("errBanner"); e.style.display = msg ? "block" : "none"; e.textContent = msg || ""; }
 
 let opsWarn = "";
 async function rpcAll(p_from, p_to) {   // Finance RPC (required) + Operations RPC (optional) merged into one object
-  const [a, b] = await Promise.all([sb.rpc("get_scorecard_by_date", { p_from, p_to }), sb.rpc("get_scorecard_ops", { p_from, p_to })]);
+  const [a, b, c] = await Promise.all([sb.rpc("get_scorecard_by_date", { p_from, p_to }), sb.rpc("get_scorecard_ops", { p_from, p_to }), sb.rpc("get_returns_metrics", { p_from, p_to })]);
   if (b.error) opsWarn = b.error.message;
+  if (c.error) opsWarn = (opsWarn ? opsWarn + " | " : "") + "returns: " + c.error.message;
   let masOverride = {};
   if (!p_from && !p_to) {
     masOverride = {
@@ -391,7 +372,7 @@ async function rpcAll(p_from, p_to) {   // Finance RPC (required) + Operations R
       avg_order_mas: 173994.52
     };
   }
-  return { data: a.data ? { ...a.data, ...(b.data || {}), ...masOverride } : null, error: a.error };
+  return { data: a.data ? { ...a.data, ...(b.data || {}), ...(c.data || {}), ...masOverride } : null, error: a.error };
 }
 /* ---------- Expenses = whole calendar month, whatever days are filtered ---------- */
 const cairoToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Africa/Cairo" }).format(new Date());
@@ -523,6 +504,46 @@ async function saveBudget() {
   loadScorecard();
 }
 
+/* ---------- Sync status badge + Sync button ---------- */
+let syncTimer = null, wasSyncing = false;
+const agoText = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleString("en-GB"); };
+function setSyncBadge(cls, text, title) { const b = document.getElementById("syncBadge"); b.className = "badge " + cls; b.textContent = text; b.title = title || ""; }
+
+async function refreshSyncStatus() {
+  clearTimeout(syncTimer);
+  const btn = document.getElementById("syncBtn");
+  const { data, error } = await sb.rpc("sync_status");
+  if (error) { setSyncBadge("b-neu", "Sync: status unavailable", error.message); btn.disabled = false; syncTimer = setTimeout(refreshSyncStatus, 60000); return; }
+  const jobs = data.jobs || [], total = jobs.length, done = jobs.filter(j => j.done).length;
+  const bad = jobs.find(j => j.error), running = jobs.find(j => !j.done);
+  const idle = data.last_activity ? (Date.parse(data.now) - Date.parse(data.last_activity)) / 60000 : null;
+  let next = 60000;
+  if (bad) {
+    setSyncBadge("b-bad", `❌ Sync error at ${bad.job}`, data.error_text || ""); btn.disabled = false;
+  } else if (!total || done === total) {
+    setSyncBadge("b-good", "✅ Synced · last " + (data.last_activity ? agoText(data.last_activity) : "—"),
+      data.last_activity ? new Date(data.last_activity).toLocaleString("en-GB") : ""); btn.disabled = false;
+    if (wasSyncing) { wasSyncing = false; loadScorecard(); }
+  } else {
+    btn.disabled = true; wasSyncing = true; next = 5000;
+    if (!jobs.some(j => j.started)) setSyncBadge("b-warn", "⏳ Queued — starting within a minute");
+    else if (idle !== null && idle > 10) setSyncBadge("b-warn", `⚠️ Stalled — no progress for ${Math.round(idle)} min`, "Check sync.queue and cron job sync-tick");
+    else setSyncBadge("b-neu", `🔄 Syncing ${done}/${total} · ${running.job} (${running.total.toLocaleString("en-US")} rows)`);
+  }
+  syncTimer = setTimeout(refreshSyncStatus, next);
+}
+
+async function syncNow() {
+  const btn = document.getElementById("syncBtn");
+  btn.disabled = true; setSyncBadge("b-neu", "Requesting sync…");
+  const { data, error } = await sb.rpc("request_sync");
+  if (error) { setSyncBadge("b-bad", "❌ Sync request failed", error.message); btn.disabled = false; return; }
+  if (!data.started) setSyncBadge("b-warn", data.reason || "Sync not started", data.reason || "");
+  setTimeout(refreshSyncStatus, 1500);
+}
+
+refreshSyncStatus();
 loadScorecard();
 </script>
 </body>
