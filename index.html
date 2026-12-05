@@ -231,7 +231,7 @@ const show = (k, v) => k.f === "money" ? fmt.money(v) : k.f === "pct" ? fmt.pct(
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 /* ---------- state ---------- */
-let cur = null, prev = null, prevRange = null, reqId = 0;
+let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = null, reqId = 0;
 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
 const MANUAL_CURRENT = { crm_activities_count: 382 };
@@ -252,6 +252,10 @@ function compare(k, v) {
     if (!nv(cur.expenses_prev_pct)) { p = Number(cur.expenses_prev_pct); label = `Prev. month (${cur.expenses_prev_month})`; }
   }
   else if (k.dt && prev && !nv(prev[k.key])) { p = Number(prev[k.key]) * (k.k0 || 1); label = `Prev. period (${prevRange})`; }
+  else if (snapPrev && !nv(snapPrev[k.key])) {
+    p = Number(snapPrev[k.key]) * (k.k0 || 1);
+    label = `Prev. Saturday (${snapPrevLabel})`;
+  }
   else if (k.pk && !nv(PREV_BENCHMARKS[k.pk])) {
     p = PREV_BENCHMARKS[k.pk];
     if (k.special === "budget") p = PREV_BENCHMARKS[k.pk];
@@ -560,14 +564,22 @@ async function loadScorecard() {
     if (documentedCreditErr) setErr("Documented Credit unavailable: " + documentedCreditErr);
     if (collectionTeamErr) setErr("Collection Team unavailable: " + collectionTeamErr);
     if (dsoErr) setErr("DSO unavailable: " + dsoErr);
-    cur = data; prev = null; prevRange = null;
+    cur = data; prev = null; prevRange = null; snapPrev = null; snapPrevLabel = null;
     if (p_from && p_to) {
       const [pf, pt] = prevPeriod(p_from, p_to);
       const r = await rpcAll(pf, pt);
       if (my !== reqId) return;
       if (!r.error && r.data) { prev = r.data; prevRange = `${pf} → ${pt}`; }
+    } else {
+      const { data: sn } = await sb.from("weekly_scorecard_snapshots").select("snapshot_date,period_from,period_to,metrics").order("snapshot_date", { ascending: false }).limit(1).maybeSingle();
+      if (my !== reqId) return;
+      if (sn && sn.metrics) {
+        snapPrev = sn.metrics;
+        const dStr = new Date(sn.snapshot_date).toLocaleDateString("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "short" });
+        snapPrevLabel = sn.period_from && sn.period_to ? `${sn.period_from} → ${sn.period_to}` : dStr;
+      }
     }
-    document.getElementById("compareLabel").textContent = prevRange ? `• compared with ${prevRange}` : "• comparison: Weekly Meeting 28-Nov values (no period selected)";
+    document.getElementById("compareLabel").textContent = prevRange ? `• compared with ${prevRange}` : snapPrevLabel ? `• comparison: Prev. Saturday snapshot (${snapPrevLabel})` : "• comparison: Weekly Meeting 28-Nov values (no period selected)";
     document.getElementById("manualBudgetInput").value = nv(cur.expenses_budget_manual) ? "" : Number(cur.expenses_budget_manual);
     st.textContent = `Last updated: ${new Date().toLocaleTimeString("en-US")}`;
   } catch (e) {
