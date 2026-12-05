@@ -69,8 +69,6 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
       </div>
        <div class="group">
         <button class="btn btn-primary" onclick="loadScorecard()">Refresh Live Data</button>
-        <button class="btn" id="syncBtn" onclick="syncNow()">Sync from Odoo</button>
-        <span id="syncBadge" class="badge b-neu">Sync: checking…</span>
         <button class="btn" id="themeBtn" onclick="toggleTheme()">Dark Mode</button>
       </div>
     </div>
@@ -504,46 +502,6 @@ async function saveBudget() {
   loadScorecard();
 }
 
-/* ---------- Sync status badge + Sync button ---------- */
-let syncTimer = null, wasSyncing = false;
-const agoText = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000);
-  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleString("en-GB"); };
-function setSyncBadge(cls, text, title) { const b = document.getElementById("syncBadge"); b.className = "badge " + cls; b.textContent = text; b.title = title || ""; }
-
-async function refreshSyncStatus() {
-  clearTimeout(syncTimer);
-  const btn = document.getElementById("syncBtn");
-  const { data, error } = await sb.rpc("sync_status");
-  if (error) { setSyncBadge("b-neu", "Sync: status unavailable", error.message); btn.disabled = false; syncTimer = setTimeout(refreshSyncStatus, 60000); return; }
-  const jobs = data.jobs || [], total = jobs.length, done = jobs.filter(j => j.done).length;
-  const bad = jobs.find(j => j.error), running = jobs.find(j => !j.done);
-  const idle = data.last_activity ? (Date.parse(data.now) - Date.parse(data.last_activity)) / 60000 : null;
-  let next = 60000;
-  if (bad) {
-    setSyncBadge("b-bad", `❌ Sync error at ${bad.job}`, data.error_text || ""); btn.disabled = false;
-  } else if (!total || done === total) {
-    setSyncBadge("b-good", "✅ Synced · last " + (data.last_activity ? agoText(data.last_activity) : "—"),
-      data.last_activity ? new Date(data.last_activity).toLocaleString("en-GB") : ""); btn.disabled = false;
-    if (wasSyncing) { wasSyncing = false; loadScorecard(); }
-  } else {
-    btn.disabled = true; wasSyncing = true; next = 5000;
-    if (!jobs.some(j => j.started)) setSyncBadge("b-warn", "⏳ Queued — starting within a minute");
-    else if (idle !== null && idle > 10) setSyncBadge("b-warn", `⚠️ Stalled — no progress for ${Math.round(idle)} min`, "Check sync.queue and cron job sync-tick");
-    else setSyncBadge("b-neu", `🔄 Syncing ${done}/${total} · ${running.job} (${running.total.toLocaleString("en-US")} rows)`);
-  }
-  syncTimer = setTimeout(refreshSyncStatus, next);
-}
-
-async function syncNow() {
-  const btn = document.getElementById("syncBtn");
-  btn.disabled = true; setSyncBadge("b-neu", "Requesting sync…");
-  const { data, error } = await sb.rpc("request_sync");
-  if (error) { setSyncBadge("b-bad", "❌ Sync request failed", error.message); btn.disabled = false; return; }
-  if (!data.started) setSyncBadge("b-warn", data.reason || "Sync not started", data.reason || "");
-  setTimeout(refreshSyncStatus, 1500);
-}
-
-refreshSyncStatus();
 loadScorecard();
 </script>
 </body>
