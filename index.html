@@ -129,18 +129,20 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /* ---------- Static reference values: UNCHANGED from the original file ("Last week" of the 28-Nov deck) ---------- */
 const PREV_BENCHMARKS = {   // = the values shown in the Weekly Meeting 28-11-2026 report (the main numbers, not its "Last week" line)
-  total_payable_local:26600000,total_receivable_gl:69900000,pending_custodies_gl:1600000,pending_loans_gl:1800000,
-  unreconciled_bills_count:0,unreconciled_invoices_count:69,orders_to_invoice_before_today:14,invoicing_after_11am_pct:68,
-  invoicing_over_24h_excl_friday_pct:6,expenses_budget_over_pct:110,cancelled_invoices_count:0,
+  total_payable_local:24000000,total_receivable_gl:69900000,pending_custodies_gl:1600000,pending_loans_gl:1700000,
+  unreconciled_bills_count:0,unreconciled_invoices_count:69,orders_to_invoice_before_today:14,invoicing_after_11am_pct:61.9,
+  invoicing_over_24h_excl_friday_pct:10.5,expenses_budget_over_pct:751.5,cancelled_invoices_count:0,
   dso_mas_credit:40,dso_mas_cash:35,dso_horeca_credit:14,dso_horeca_cash:15,dso_other:58,col_total_collected:3700000,total_visits:26,
   col_due_over_60_days:16500000,collection_variance_percentage:33,col_unpaid_cash_mas:1600000,col_unpaid_cash_horeca:1800000,documented_credit_percent:85,
-  gmv_mas:8200000,mas_customers:30,mas_orders:51,products_sold_mas:44,gmv_horeca:2700000,horeca_customers:182,horeca_orders:220,
-  products_sold_horeca:267,active_customers_30d:442,new_customers_count:17,retention_rate_pct:58,sales_by_app_pct:54,crm_activities_count:291,
-  stockout_top100_pct:15,stockout_products_count:119,available_products_count:566,new_products_count:0,products_purchased_count:87,
-  purchase_orders_count:55,receipts_under_24h_pct:60,gross_margin_mas_pct:11,gross_margin_horeca_pct:10,
-  margin_lte_1_pct_count:12,variance_of_prices_count:7,inventory_days:26,internal_transfers_count:8,company_transfers_count:12,
-  nearexpire_products_count:75,returns_mas_pct:26,returns_horeca_pct:74,returns_mas_val:5400000,returns_horeca_val:170000,orders_to_validate_count:13,
-  validate_after_11am_pct:41,orders_lt_3000_mas:4,orders_lt_3000_horeca:16,marketing_views_count:53029,cs_tickets_count:34
+  gmv_mas:13000000,mas_customers:31,mas_orders:66,products_sold_mas:53,gmv_horeca:3900000,horeca_customers:204,horeca_orders:253,
+  products_sold_horeca:287,active_customers_30d:442,new_customers_count:16,retention_rate_pct:58,sales_by_app_pct:54.1,crm_activities_count:291,
+  stockout_top100_pct:15,stockout_products_count:119,available_products_count:566,new_products_count:0,products_purchased_count:130,
+  purchase_orders_count:63,receipts_under_24h_pct:63.6,gross_margin_mas_pct:7.5,gross_margin_horeca_pct:8.7,
+  margin_lte_1_pct_count:12,variance_of_prices_count:7,inventory_days:26,internal_transfers_count:0,company_transfers_count:12,
+  nearexpire_products_count:75,returns_mas_pct:26.1,returns_horeca_pct:73.9,returns_mas_val:5400000,returns_horeca_val:170000,orders_to_validate_count:13,
+  validate_after_11am_pct:29.4,orders_lt_3000_mas:4,orders_lt_3000_horeca:18,marketing_views_count:53029,cs_tickets_count:34,
+  variance_of_prices_pct:4.4,
+  returns_count:69
 };
 /* Targets: ONLY the Q3 Rocks of the 28-Nov deck (slides 14-15). Status = On Track if met, At Risk if within tolerance, else Off Track. */
 const _v2 = true;
@@ -216,7 +218,7 @@ const K = [
  {d:"logistics",t:"Internal Transfers",c:"Count of internal transfers.",s:"Inventory · Operations",f:"count",sfx:"Transfers",b:"down",key:"internal_transfers_count",pk:"internal_transfers_count",dt:1,l:B+"action-363",n:N.odoo},
  {d:"logistics",t:"Company Transfers",assume:"Orders whose customer is partner 1 or 7 (MAS / Horeca Smart).",c:"Count of orders (state sale/done) whose customer is partner 1 or 7 — MAS / HORECA SMART.",s:"Sales · Orders",f:"count",sfx:"Transfers",b:"down",key:"company_transfers_count",pk:"company_transfers_count",dt:1,l:B+"sales",n:N.odoo},
  {d:"logistics",t:"NearExpire Products",c:"Distinct products with stock on hand whose expiration date is before today or within this month / next month (lot level).",s:"Inventory · Reporting",f:"count",b:"down",key:"nearexpire_products_count",pk:"nearexpire_products_count",l:B+"action-351",n:N.odoo,sub:d=>nv(d.nearexpire_expired_count)?"":`Value: ${nv(d.nearexpire_value)?"—":fmt.money(d.nearexpire_value)} • Expired: ${fmt.count(d.nearexpire_expired_count)} • This/next month: ${fmt.count(d.nearexpire_soon_count)}`},
- {d:"logistics",t:"Returns Count & Value",c:"Orders with invoice status Nothing to Invoice. Value = Σ (Total − Total In Currency) of those orders. % = returns ÷ all orders in the period.",s:"Sales · Orders",f:"count",sfx:"Order",b:"down",key:"returns_count",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.pct(d.returns_pct_of_orders)} of ${fmt.count(d.returns_total_orders)} orders • Value: ${fmt.money(d.returns_value)}`},
+ {d:"logistics",t:"Returns Count & Value",c:"Orders with invoice status Nothing to Invoice. Value = Σ (Total − Total In Currency) of those orders. % = returns ÷ all orders in the period.",s:"Sales · Orders",f:"count",sfx:"Order",b:"down",key:"returns_count",pk:"returns_count",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.pct(d.returns_pct_of_orders)} of ${fmt.count(d.returns_total_orders)} orders • Value: ${fmt.money(d.returns_value)}`},
  {d:"logistics",t:"Returns MAS",c:"Share of the returns orders (Nothing to Invoice) that belong to MAS = MAS returns ÷ all returns. Value = Σ (Total − Total In Currency).",s:"Sales · Orders",f:"pct",b:"down",key:"returns_mas_pct",pk:"returns_mas_pct",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.count(d.returns_mas_count)} orders • Value: ${fmt.money(d.returns_mas_val)}`},
  {d:"logistics",t:"Returns Horeca",c:"Share of the returns orders (Nothing to Invoice) that belong to Horeca = Horeca returns ÷ all returns. Value = Σ (Total − Total In Currency).",s:"Sales · Orders",f:"pct",b:"down",key:"returns_horeca_pct",pk:"returns_horeca_pct",dt:1,l:B+"sales",n:N.odoo,sub:d=>`${fmt.count(d.returns_horeca_count)} orders • Value: ${fmt.money(d.returns_horeca_val)}`},
  {d:"logistics",t:"Orders To Validate",c:"Deliveries in Waiting or Ready state scheduled before today. Snapshot.",s:"Inventory · Operations",f:"count",sfx:"Order",b:"down",key:"orders_to_validate_count",pk:"orders_to_validate_count",l:B+"deliveries",n:N.odoo,sub:d=>d.orders_to_validate_total!=null?`All Waiting/Ready: ${d.orders_to_validate_total}`:""},
@@ -267,6 +269,7 @@ function compare(k, v) {
   let p = null, label = "";
   if (k.special === "budget") {
     if (!nv(cur.expenses_prev_pct)) { p = Number(cur.expenses_prev_pct); label = `Prev. month (${cur.expenses_prev_month})`; }
+    else if (!nv(PREV_BENCHMARKS[k.pk])) { p = PREV_BENCHMARKS[k.pk]; label = "Weekly Meeting 28-Nov"; }
   }
   else if (k.dt && prev && !nv(prev[k.key])) { p = Number(prev[k.key]) * (k.k0 || 1); label = `Prev. period (${prevRange})`; }
   else if (snapPrev && !nv(snapPrev[k.key])) {
