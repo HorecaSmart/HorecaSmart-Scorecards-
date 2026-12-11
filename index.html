@@ -135,21 +135,21 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /* ---------- Static reference values: UNCHANGED from the original file ("Last week" of the 28-Nov deck) ---------- */
 const WEEKLY_LABEL = "Weekly Meeting 5-Dec-2026";
-const PREV_BENCHMARKS = {   // = the Weekly Meeting numbers dated 5-12-2026 (the comparison base for every card)
-  total_payable_local:24000000,total_receivable_gl:69900000,pending_custodies_gl:1600000,pending_loans_gl:1700000,
-  unreconciled_bills_count:0,unreconciled_invoices_count:69,orders_to_invoice_before_today:14,invoicing_after_11am_pct:61.9,
-  invoicing_over_24h_excl_friday_pct:10.5,expenses_budget_over_pct:751.5,cancelled_invoices_count:0,
-  dso_mas_credit:40,dso_mas_cash:35,dso_horeca_credit:14,dso_horeca_cash:15,dso_other:58,col_total_collected:3700000,total_visits:26,
-  col_due_over_60_days:16500000,collection_variance_percentage:33,col_unpaid_cash_mas:1600000,col_unpaid_cash_horeca:1800000,documented_credit_percent:85,
-  gmv_mas:13000000,mas_customers:31,mas_orders:66,products_sold_mas:53,gmv_horeca:3900000,horeca_customers:204,horeca_orders:253,
-  products_sold_horeca:287,active_customers_30d:442,new_customers_count:16,retention_rate_pct:58,sales_by_app_pct:54.1,crm_activities_count:291,
-  stockout_top100_pct:15,stockout_products_count:119,available_products_count:566,new_products_count:0,products_purchased_count:130,
-  purchase_orders_count:63,receipts_under_24h_pct:63.6,gross_margin_mas_pct:7.5,gross_margin_horeca_pct:8.7,
-  margin_lte_1_pct_count:12,variance_of_prices_count:7,inventory_days:26,internal_transfers_count:0,company_transfers_count:12,
-  nearexpire_products_count:75,returns_mas_pct:26.1,returns_horeca_pct:73.9,returns_mas_val:5400000,returns_horeca_val:170000,orders_to_validate_count:13,
-  validate_after_11am_pct:29.4,orders_lt_3000_mas:4,orders_lt_3000_horeca:18,
-  variance_of_prices_pct:4.4,
-  returns_count:69
+const PREV_BENCHMARKS = {   // = last week's numbers as measured on 5-12-2026 (the comparison base for every card)
+  total_payable_local:24900000,total_receivable_gl:70100000,pending_custodies_gl:1600000,pending_loans_gl:534100,
+  unreconciled_bills_count:0,unreconciled_invoices_count:42,orders_to_invoice_before_today:60,invoicing_after_11am_pct:69.6,
+  invoicing_over_24h_excl_friday_pct:2.6,expenses_budget_over_pct:70.4,cancelled_invoices_count:0,
+  dso_mas_credit:36,dso_mas_cash:37,dso_horeca_credit:20,dso_horeca_cash:15,dso_other:59,col_total_collected:1400000,total_visits:38,
+  col_due_over_60_days:16100000,collection_variance_percentage:17.1,col_unpaid_cash_mas:1300000,col_unpaid_cash_horeca:1300000,documented_credit_percent:74,
+  gmv_mas:5300000,mas_customers:25,mas_orders:37,products_sold_mas:45,gmv_horeca:2700000,horeca_customers:161,horeca_orders:183,
+  products_sold_horeca:262,active_customers_30d:450,new_customers_count:21,retention_rate_pct:64.2,sales_by_app_pct:55.7,crm_activities_count:382,
+  stockout_top100_pct:12.1,stockout_products_count:138,available_products_count:554,new_products_count:6,products_purchased_count:113,
+  purchase_orders_count:52,receipts_under_24h_pct:57.9,gross_margin_mas_pct:11,gross_margin_horeca_pct:7.8,
+  margin_lte_1_pct_count:13,variance_of_prices_count:4,inventory_days:23,internal_transfers_count:12,company_transfers_count:12,
+  nearexpire_products_count:59,returns_mas_pct:19.4,returns_horeca_pct:80.6,returns_mas_val:1000000,returns_horeca_val:232900,orders_to_validate_count:29,
+  validate_after_11am_pct:33.5,orders_lt_3000_mas:4,orders_lt_3000_horeca:26,
+  variance_of_prices_pct:6.6,
+  returns_count:62
 };
 /* Targets: ONLY the Q3 Rocks of the 28-Nov deck (slides 14-15). Status = On Track if met, At Risk if within tolerance, else Off Track. */
 const _v2 = true;
@@ -268,7 +268,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = null, reqId = 0;
 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
-const MANUAL_CURRENT = { crm_activities_count: 382,
+const MANUAL_CURRENT = {
   // Marketing + Customer Service — reports dated 10-12-2026
   mk_posts: 9, mk_organic_views: 7809, mk_campaign_views: 82738, marketing_views_count: 7809 + 82738,
   mk_engagement: 202, mk_new_followers: 34, mk_total_followers: 28695,
