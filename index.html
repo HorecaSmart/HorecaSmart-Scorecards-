@@ -180,8 +180,8 @@ const K = [
  {d:"collection",t:"DSO Horeca (Credit)",c:"Total due credit Horeca ÷ total sales credit Horeca (3 months) × 90.",s:"Sales · Reporting",f:"days",b:"down",key:"dso_horeca_credit",pk:"dso_horeca_credit",l:B+"aged-receivable?debug=1",n:N.odoo,tg:{op:"<=",v:35},win:"3M"},
  {d:"collection",t:"DSO Horeca (Cash)",c:"Total due cash Horeca ÷ total sales cash Horeca (3 months) × 90.",s:"Sales · Reporting",f:"days",b:"down",key:"dso_horeca_cash",pk:"dso_horeca_cash",l:B+"aged-receivable?debug=1",n:N.odoo,tg:{op:"<=",v:35},win:"3M"},
  {d:"collection",t:"DSO Other",c:"Total due other customers ÷ total sales other customers (3 months) × 90.",s:"Sales · Reporting",f:"days",b:"down",key:"dso_other",pk:"dso_other",l:B+"aged-receivable?debug=1",n:N.odoo,tg:{op:"<=",v:35},win:"3M"},
- {d:"collection",t:"Total Collected",c:"Sum of collected — Collection Team Google Sheet.",s:"Google Sheet · Collection Team",f:"money",b:"up",key:"col_total_collected",pk:"col_total_collected",l:GS_COLL,n:N.gs},
- {d:"collection",t:"Total Visits",c:"Count of visits — Collection Team Google Sheet.",s:"Google Sheet · Collection Team",f:"count",b:"up",key:"total_visits",pk:"total_visits",l:GS_COLL,n:N.gs},
+ {d:"collection",t:"Total Collected",c:"Sum of collected — Collection Team Google Sheet.",s:"Google Sheet · Collection Team",f:"money",b:"up",key:"col_total_collected",pk:"col_total_collected",dt:1,l:GS_COLL,n:N.gs},
+ {d:"collection",t:"Total Visits",c:"Count of visits — Collection Team Google Sheet.",s:"Google Sheet · Collection Team",f:"count",b:"up",key:"total_visits",pk:"total_visits",dt:1,l:GS_COLL,n:N.gs},
  {d:"collection",t:"DUE > 60 Days",c:"Open receivable items more than 60 days past due as of today (Aged Receivable basis). Snapshot.",s:"Aged Receivable",f:"money",b:"down",key:"due_over_60_days_millions",k0:1e6,pk:"col_due_over_60_days",l:B+"aged-receivable?debug=1",sub:d=>nv(d.aged_over_60_pct)?"":`${fmt.pct(d.aged_over_60_pct)} of total receivable`},
 {d:"collection",t:"Collection Variance",c:"Unpaid Cash ÷ Total Cash (Invoices > View Unpaid Cash).",s:"Accounting · Invoices",f:"pct",b:"down",key:"collection_variance_percentage",pk:"collection_variance_percentage",l:B+"customer-invoices?debug=1",n:N.odoo},
  {d:"collection",t:"Unpaid Cash MAS",c:"Total due Cash MAS (Contacts > Total Due; View Unpaid Cash).",s:"Accounting · Invoices",f:"money",b:"down",key:"col_unpaid_cash_mas",pk:"col_unpaid_cash_mas",l:B+"customer-invoices?debug=1",n:N.odoo,sub:d=>`Customers: ${fmt.count(d.col_unpaid_cash_mas_customers)}`},
@@ -590,8 +590,9 @@ async function loadScorecard() {
       const [pf, pt] = prevPeriod(p_from, p_to);
       const r = await rpcAll(pf, pt);
       if (my !== reqId) return;
-      if (!r.error && r.data) { prev = r.data; prevRange = `${pf} → ${pt}`; }
-    } else {
+      if (!r.error && r.data) { await applyCollectionTeam(r.data, pf, pt); prev = r.data; prevRange = `${pf} → ${pt}`; }
+    }
+    {   // weekly snapshot: used for KPIs that have no history (DSO, Aged, Unpaid Cash, Documented Credit, ...) even when a period is selected
       const { data: sn } = await sb.from("weekly_scorecard_snapshots").select("snapshot_date,period_from,period_to,metrics").order("snapshot_date", { ascending: false }).limit(1).maybeSingle();
       if (my !== reqId) return;
       if (sn && sn.metrics) {
