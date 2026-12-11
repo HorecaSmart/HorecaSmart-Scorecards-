@@ -88,6 +88,7 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
       </div>
        <div class="group">
         <button class="btn btn-primary" onclick="loadScorecard()">Refresh Live Data</button>
+        <button class="btn" id="syncBtn" onclick="syncNow()">Sync from Odoo</button>
         <button class="btn" id="themeBtn" onclick="toggleTheme()">Dark Mode</button>
         <button class="btn" id="signOutBtn" onclick="doLogout()" style="display:none">Sign out</button>
       </div>
@@ -618,6 +619,28 @@ async function saveBudget() {
   if (error) { s.textContent = `Not saved: ${error.message}`; return; }
   s.textContent = `Saved (${fmt.money(val)})`;
   loadScorecard();
+}
+
+/* ---------- Manual sync button (signed-in users only) ---------- */
+let syncPoll = null;
+async function syncNow() {
+  const btn = document.getElementById("syncBtn"), el = document.getElementById("odooSync");
+  btn.disabled = true; el.textContent = "Requesting sync…";
+  const { data, error } = await sb.rpc("request_sync");
+  if (error) { el.textContent = "Sync request failed: " + error.message; btn.disabled = false; return; }
+  if (data && data.started === false && !data.running) { el.textContent = data.reason || "Sync not started"; btn.disabled = false; return; }
+  pollSync();
+}
+async function pollSync() {
+  clearTimeout(syncPoll);
+  const btn = document.getElementById("syncBtn"), el = document.getElementById("odooSync");
+  const { data, error } = await sb.rpc("sync_status");
+  if (error || !data) { el.textContent = "Sync status unavailable"; btn.disabled = false; return; }
+  const jobs = data.jobs || [], done = jobs.filter(j => j.done).length, bad = jobs.find(j => j.error), running = jobs.find(j => !j.done);
+  if (bad) { el.textContent = `⚠ Sync stopped at "${bad.job}"`; el.title = data.error_text || ""; btn.disabled = false; return; }
+  if (!jobs.length || !running) { btn.disabled = false; loadScorecard(); return; }   // finished: reload numbers + "Last Odoo sync"
+  el.textContent = `🔄 Syncing from Odoo… ${done}/${jobs.length} (now: ${running.job})`;
+  syncPoll = setTimeout(pollSync, 5000);
 }
 
 /* ---------- Login (Supabase Auth) ---------- */
