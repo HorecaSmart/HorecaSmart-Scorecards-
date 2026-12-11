@@ -56,6 +56,12 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
 .rocks-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;font-weight:800;color:var(--navy)}
 .gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .gauge{border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.panel h4{margin:0 0 2px;color:var(--navy);font-size:1rem}.panel .muted{display:block;margin-bottom:10px;font-size:.74rem}
+.prow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px dashed var(--border);font-size:.86rem}
+.prow:first-of-type{border-top:0}.prow b{color:var(--navy);font-size:.95rem}.prow small{display:block;color:var(--text-muted);font-size:.7rem}
+.brow{margin:8px 0}.brow>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:.84rem;margin-bottom:3px}.brow .bar>i.red{background:#dc2626}
 .skel{opacity:.5;animation:p 1s infinite alternate}@keyframes p{to{opacity:.9}}
 @media(max-width:640px){body{padding:10px}.grid{grid-template-columns:1fr}.logo{height:42px}}
 .login-overlay{position:fixed;inset:0;z-index:100;background:var(--bg-page);display:none;align-items:center;justify-content:center;padding:20px}
@@ -128,7 +134,8 @@ const SUPABASE_ANON_KEY = "sb_publishable_BhUWLdcViTolo6qiySM60g_hS_0ivY2"; // p
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /* ---------- Static reference values: UNCHANGED from the original file ("Last week" of the 28-Nov deck) ---------- */
-const PREV_BENCHMARKS = {   // = the values shown in the Weekly Meeting 28-11-2026 report (the main numbers, not its "Last week" line)
+const WEEKLY_LABEL = "Weekly Meeting 5-Dec-2026";
+const PREV_BENCHMARKS = {   // = the Weekly Meeting numbers dated 5-12-2026 (the comparison base for every card)
   total_payable_local:24000000,total_receivable_gl:69900000,pending_custodies_gl:1600000,pending_loans_gl:1700000,
   unreconciled_bills_count:0,unreconciled_invoices_count:69,orders_to_invoice_before_today:14,invoicing_after_11am_pct:61.9,
   invoicing_over_24h_excl_friday_pct:10.5,expenses_budget_over_pct:751.5,cancelled_invoices_count:0,
@@ -140,7 +147,7 @@ const PREV_BENCHMARKS = {   // = the values shown in the Weekly Meeting 28-11-20
   purchase_orders_count:63,receipts_under_24h_pct:63.6,gross_margin_mas_pct:7.5,gross_margin_horeca_pct:8.7,
   margin_lte_1_pct_count:12,variance_of_prices_count:7,inventory_days:26,internal_transfers_count:0,company_transfers_count:12,
   nearexpire_products_count:75,returns_mas_pct:26.1,returns_horeca_pct:73.9,returns_mas_val:5400000,returns_horeca_val:170000,orders_to_validate_count:13,
-  validate_after_11am_pct:29.4,orders_lt_3000_mas:4,orders_lt_3000_horeca:18,marketing_views_count:53029,cs_tickets_count:34,
+  validate_after_11am_pct:29.4,orders_lt_3000_mas:4,orders_lt_3000_horeca:18,
   variance_of_prices_pct:4.4,
   returns_count:69
 };
@@ -226,11 +233,19 @@ const K = [
  {d:"logistics",t:"Orders < 3000 MAS",c:"MAS orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_mas",pk:"orders_lt_3000_mas",dt:1,l:B+"sales",n:N.odoo},
  {d:"logistics",t:"Orders < 3000 Horeca",c:"Horeca orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_horeca",pk:"orders_lt_3000_horeca",dt:1,l:B+"sales",n:N.odoo},
 
- {d:"marketing",t:"Views",c:"Marketing Department – Meta (organic + campaign views).",s:"Social Media · Meta",f:"count",b:"up",key:"marketing_views_count",pk:"marketing_views_count",dt:1,n:N.meta},
- {d:"cs",t:"Count Of Tickets",c:"Customer Service – Helpdesk tickets.",s:"Help desk · Tickets",f:"count",b:"down",key:"cs_tickets_count",pk:"cs_tickets_count",dt:1,n:N.hd}
+ {d:"marketing",t:"Posts",c:"Organic posts published across the 3 pages (Horeca Smart, Horeca Academy, Horeca In). Report dated 10-12-2026.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_posts",n:N.meta},
+ {d:"marketing",t:"Organic Views",c:"Organic views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_organic_views",n:N.meta},
+ {d:"marketing",t:"Campaign Views",c:"Paid campaign views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_campaign_views",n:N.meta},
+ {d:"marketing",t:"Views",c:"Marketing Department – Meta (organic + campaign views).",s:"Social Media · Meta",f:"count",b:"up",key:"marketing_views_count",n:N.meta},
+ {d:"marketing",t:"Organic Engagement",c:"Organic engagement across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_engagement",n:N.meta},
+ {d:"marketing",t:"New Followers",c:"New followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_new_followers",n:N.meta},
+ {d:"marketing",t:"Total Followers",c:"Total followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_total_followers",n:N.meta},
+ {d:"cs",t:"Count Of Tickets",c:"Customer Service – tickets logged (from the customer issues log, counted directly from rows). Report dated 10-12-2026.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_tickets_count",n:N.hd},
+ {d:"cs",t:"Tickets Solved",c:"Tickets solved.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"up",key:"cs_solved_count",n:N.hd},
+ {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",n:N.hd}
 ];
 // card order = Weekly Meeting 28-11-2026 slides; cards not in the slides come last in their section
-const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "Total Collected", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 100 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Returns Count & Value", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Views", "Count Of Tickets"];
+const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "Total Collected", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 100 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Returns Count & Value", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
 
 /* ---------- formatting ---------- */
 const nv = v => v === null || v === undefined || v === "" || Number.isNaN(Number(v));
@@ -253,7 +268,20 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = null, reqId = 0;
 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
-const MANUAL_CURRENT = { crm_activities_count: 382 };
+const MANUAL_CURRENT = { crm_activities_count: 382,
+  // Marketing + Customer Service — reports dated 10-12-2026
+  mk_posts: 9, mk_organic_views: 7809, mk_campaign_views: 82738, marketing_views_count: 7809 + 82738,
+  mk_engagement: 202, mk_new_followers: 34, mk_total_followers: 28695,
+  cs_tickets_count: 63, cs_solved_count: 52, cs_open_count: 11 };
+const REPORT_DATE = "10-12-2026";
+const MK_PAGES = [   // per page, as in the Organic report. null = not available
+  {name:"Horeca Smart",   src:"Automatic",      posts:8, org:7077, camp:82738, eng:174,  engNote:"avg 21.8 / post", newF:34,   total:23639},
+  {name:"Horeca Academy", src:"Business Suite", posts:1, org:641,  camp:null,  eng:28,   engNote:"avg 28 / post",   newF:null, total:null, campNote:"Not available from Business Suite", newNote:"Not available", totNote:"Not available"},
+  {name:"Horeca In",      src:"Automatic",      posts:0, org:91,   camp:0,     eng:null, engNote:"Needs pages_read_user_content permission", newF:0, total:5056}
+];
+const CS_DEPT = [["المخزن",27],["السيستم",18],["العميل",8],["المبيعات",3],["الابلكيشن",2],["المخزن - التوصيل",2],["المشتريات",2],["غير محدد",1]];
+const CS_TYPE = [["نقص مخزون",24],["لف / تغليف",18],["مشكلة مع المندوب",7],["صلاحية منتج",3],["منتج لم يخرج من المخزن",3],["فاتورة خطأ مبيعات",2],["نقص مخزون، صلاحية منتج",1],["نقص مخزون، تلف / تغليف",1]];
+const CS_TOTAL = 63;
 function getVal(k, d) { if (!d) return null; if (d === cur && MANUAL_CURRENT[k.key] !== undefined) return MANUAL_CURRENT[k.key]; if (nv(d[k.key])) return null; return Number(d[k.key]) * (k.k0 || 1); }
 
 function status(k, v) {
@@ -267,20 +295,13 @@ function status(k, v) {
 
 function compare(k, v) {
   let p = null, label = "";
-  if (k.special === "budget") {
+  // Base of comparison = the Weekly Meeting numbers (PREV_BENCHMARKS), dated 5-12-2026. Live prev-period / snapshot only if a KPI has no benchmark.
+  if (k.pk && !nv(PREV_BENCHMARKS[k.pk])) { p = PREV_BENCHMARKS[k.pk]; label = WEEKLY_LABEL; }
+  else if (k.special === "budget") {
     if (!nv(cur.expenses_prev_pct)) { p = Number(cur.expenses_prev_pct); label = `Prev. month (${cur.expenses_prev_month})`; }
-    else if (!nv(PREV_BENCHMARKS[k.pk])) { p = PREV_BENCHMARKS[k.pk]; label = "Weekly Meeting 28-Nov"; }
   }
   else if (k.dt && prev && !nv(prev[k.key])) { p = Number(prev[k.key]) * (k.k0 || 1); label = `Prev. period (${prevRange})`; }
-  else if (snapPrev && !nv(snapPrev[k.key])) {
-    p = Number(snapPrev[k.key]) * (k.k0 || 1);
-    label = `Prev. Saturday (${snapPrevLabel})`;
-  }
-  else if (k.pk && !nv(PREV_BENCHMARKS[k.pk])) {
-    p = PREV_BENCHMARKS[k.pk];
-    if (k.special === "budget") p = PREV_BENCHMARKS[k.pk];
-    label = "Weekly Meeting 28-Nov";
-  }
+  else if (snapPrev && !nv(snapPrev[k.key])) { p = Number(snapPrev[k.key]) * (k.k0 || 1); label = `Prev. Saturday (${snapPrevLabel})`; }
   if (p === null) return `<div class="cmp"><span>No comparison data</span></div>`;
   const cv = k.special === "budget" ? (nv(cur.expenses_budget_over_pct) ? null : Number(cur.expenses_budget_over_pct)) : v;
   if (cv === null) return `<div class="cmp"><span>${label}: ${k.special === "budget" ? fmt.pct(p) : show(k, p)}</span></div>`;
@@ -392,8 +413,27 @@ function renderRocks() {
 
 const sectionKpis = id => K.filter(k => k.d === id).sort((a, b) => ORDER.indexOf(a.t) - ORDER.indexOf(b.t));
 
+/* ---------- Marketing pages + Customer Service breakdown (reports dated 10-12-2026) ---------- */
+const dash = '<span class="muted">—</span>';
+function marketingPanels() {
+  const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${esc(note)}</small>` : ""}</span><b>${v === null ? dash : fmt.count(v)}</b></div>`;
+  return `<div class="panels">` + MK_PAGES.map(pg => `<div class="panel"><h4>${esc(pg.name)}</h4><span class="muted">${esc(pg.src)} · Last update: ${REPORT_DATE}</span>` +
+    row("Posts", pg.posts) + row("Organic views", pg.org) + row("Campaign views", pg.camp, pg.camp === null ? pg.campNote : "") +
+    row("Engagement", pg.eng, pg.engNote) + row("New followers", pg.newF, pg.newF === null ? pg.newNote : "") + row("Total followers", pg.total, pg.total === null ? pg.totNote : "") + `</div>`).join("") + `</div>`;
+}
+function csPanels() {
+  const bars = (title, sub, rows, cls) => `<div class="panel"><h4>${title}</h4><span class="muted">${sub}</span>` + rows.map(([n, c]) => {
+    const pct = Math.round(c / CS_TOTAL * 100);
+    return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${pct}% · ${c}</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
+  }).join("") + `</div>`;
+  return `<div class="panels">` + bars("Responsible Department (القسم المسؤول)", "Tickets by responsible department", CS_DEPT, "") +
+    bars("Issue Type (نوع المشكلة)", `Most frequent issues, as shown in the report (${CS_TYPE.reduce((a, r) => a + r[1], 0)} of ${CS_TOTAL} tickets) · ${REPORT_DATE}`, CS_TYPE, "red") + `</div>`;
+}
+
 function renderAll() {
   renderRocks();
+  document.getElementById("extra-marketing").innerHTML = marketingPanels();
+  document.getElementById("extra-cs").innerHTML = csPanels();
   DEPTS.forEach(([id]) => { document.getElementById("grid-" + id).innerHTML = sectionKpis(id).map(k => cardHtml(k)).join(""); });
   DEPTS.forEach(([id]) => {
     const ks = sectionKpis(id), c = ks.filter(k => getVal(k, cur) !== null).length;
@@ -406,7 +446,7 @@ function renderAll() {
   document.getElementById("sectionTabs").innerHTML = `<button class="tab-btn active" data-sec="all">All Sections</button>` +
     DEPTS.map(([id, tab]) => `<button class="tab-btn" data-sec="${id}">${tab}</button>`).join("");
   document.getElementById("sections").innerHTML = DEPTS.map(([id, , name]) =>
-    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("");
+    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div id="extra-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("");
   document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => setSection(b.dataset.sec, b));
   const dark = (() => { try { return localStorage.getItem("hs-theme") === "dark"; } catch (e) { return false; } })();
   if (dark) document.body.classList.add("dark");
@@ -601,7 +641,7 @@ async function loadScorecard() {
         snapPrevLabel = sn.period_from && sn.period_to ? `${sn.period_from} → ${sn.period_to}` : dStr;
       }
     }
-    document.getElementById("compareLabel").textContent = prevRange ? `• compared with ${prevRange}` : snapPrevLabel ? `• comparison: Prev. Saturday snapshot (${snapPrevLabel})` : "• comparison: Weekly Meeting 28-Nov values (no period selected)";
+    document.getElementById("compareLabel").textContent = `• compared with ${WEEKLY_LABEL}`;
     document.getElementById("manualBudgetInput").value = nv(cur.expenses_budget_manual) ? "" : Number(cur.expenses_budget_manual);
     st.textContent = `Last updated: ${new Date().toLocaleTimeString("en-US")}`;
   } catch (e) {
