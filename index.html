@@ -593,6 +593,11 @@ async function loadSyncTime() {   // sync_status(): last_activity = latest job s
   const when = new Date(s.last_activity).toLocaleString("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
   el.textContent = `Last Odoo sync: ${when}${s.error_text ? " • ⚠ sync error" : ""}`;
   el.title = s.error_text || "Cairo time";
+  const jobs = s.jobs || [];
+  if (jobs.length && jobs.some(j => !j.done) && !jobs.some(j => j.error) && !syncPoll) {   // a sync is already running -> follow it, don't just show the old time
+    document.getElementById("syncBtn").disabled = true;
+    pollSync();
+  }
 }
 
 async function loadScorecard() {
@@ -666,25 +671,36 @@ async function saveBudget() {
 }
 
 /* ---------- Manual sync button (signed-in users only) ---------- */
-let syncPoll = null;
+let syncPoll = null, syncLastDone = -1, syncLastChange = 0, syncLastReload = 0;
 async function syncNow() {
   const btn = document.getElementById("syncBtn"), el = document.getElementById("odooSync");
   btn.disabled = true; el.textContent = "Requesting sync…";
   const { data, error } = await sb.rpc("request_sync");
   if (error) { el.textContent = "Sync request failed: " + error.message; btn.disabled = false; return; }
   if (data && data.started === false && !data.running) { el.textContent = data.reason || "Sync not started"; btn.disabled = false; return; }
+  syncLastDone = -1; syncLastChange = Date.now();
   pollSync();
 }
 async function pollSync() {
-  clearTimeout(syncPoll);
+  clearTimeout(syncPoll); syncPoll = null;
   const btn = document.getElementById("syncBtn"), el = document.getElementById("odooSync");
   const { data, error } = await sb.rpc("sync_status");
   if (error || !data) { el.textContent = "Sync status unavailable"; btn.disabled = false; return; }
   const jobs = data.jobs || [], done = jobs.filter(j => j.done).length, bad = jobs.find(j => j.error), running = jobs.find(j => !j.done);
   if (bad) { el.textContent = `⚠ Sync stopped at "${bad.job}"`; el.title = data.error_text || ""; btn.disabled = false; return; }
-  if (!jobs.length || !running) { btn.disabled = false; loadScorecard(); return; }   // finished: reload numbers + "Last Odoo sync"
-  el.textContent = `🔄 Syncing from Odoo… ${done}/${jobs.length} (now: ${running.job})`;
+  if (!jobs.length || !running) { btn.disabled = false; syncLastDone = -1; loadScorecard(); return; }   // finished: reload numbers + "Last Odoo sync"
+  if (done !== syncLastDone) { syncLastDone = done; syncLastChange = Date.now(); }
+  const stuckMin = Math.floor((Date.now() - syncLastChange) / 60000);
+  el.textContent = `🔄 Syncing from Odoo… ${done}/${jobs.length} (now: ${running.job})` + (stuckMin >= 10 ? ` • ⚠ no progress for ${stuckMin} min` : "");
+  el.title = data.error_text || "Numbers that depend on unfinished jobs (e.g. Products sold, CRM Activities) can show 0 until the sync completes";
+  document.getElementById("statusText").textContent = "Sync in progress — some numbers may be incomplete";
+  if (Date.now() - syncLastReload > 60000 && done > 0) { syncLastReload = Date.now(); refreshNumbersOnly(); }   // show numbers as their jobs finish
   syncPoll = setTimeout(pollSync, 5000);
+}
+async function refreshNumbersOnly() {   // reload KPI numbers without touching the sync text
+  const t = document.getElementById("odooSync").textContent, ti = document.getElementById("odooSync").title;
+  await loadScorecard();
+  document.getElementById("odooSync").textContent = t; document.getElementById("odooSync").title = ti;
 }
 
 /* ---------- Login (Supabase Auth) ---------- */
