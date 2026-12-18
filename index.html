@@ -212,7 +212,7 @@ const K = [
  {d:"sales",t:"Sales By App",c:"Horeca orders created by App ÷ total Horeca orders.",s:"Sales · Orders",f:"pct",b:"up",key:"sales_by_app_pct",pk:"sales_by_app_pct",dt:1,l:B+"action-469?debug=1&view_type=pivot",n:N.odoo,sub:d=>nv(d.sales_by_app_count)?"":`Orders by App: ${fmt.count(d.sales_by_app_count)} / ${fmt.count(d.sales_by_app_total_orders)}`},
  {d:"sales",t:"Active Customers",c:"Customers with sales during the last 30 days (fixed window, ignores date filter).",s:"Sales · Reporting",f:"count",b:"up",key:"active_customers_30d",pk:"active_customers_30d",l:B+"action-469?debug=1&view_type=pivot",n:N.odoo,tg:{op:">=",v:650},win:"30D",prog:1},
 
- {d:"purchase",t:"StockOut – Top 100 SKU",c:"Top 100 products by invoiced qty (all synced sales, date filter not applied) — share of them with current on-hand ≤ 0.",s:"Inventory · Products",f:"pct",b:"down",key:"stockout_top100_pct",pk:"stockout_top100_pct",l:B+"stock-report?debug=1",n:N.odoo,sub:d=>nv(d.stockout_top100_count)?"":`Out of stock: ${fmt.count(d.stockout_top100_count)} / ${fmt.count(d.stockout_top100_total)} products`},
+ {d:"purchase",t:"StockOut – Top 20 SKU",c:"Top 20 products by invoiced qty (all synced sales, date filter not applied) — share of them with current on-hand ≤ 0.",s:"Inventory · Products",f:"pct",b:"down",key:"stockout_top100_pct",pk:"stockout_top100_pct",l:B+"stock-report?debug=1",n:N.odoo,sub:d=>nv(d.stockout_top100_count)?"":`Out of stock: ${fmt.count(d.stockout_top100_count)} / ${fmt.count(d.stockout_top100_total)} products`},
  {d:"purchase",t:"StockOut Products",c:"Count of products with stock ≤ 0.",s:"Inventory · Reporting",f:"count",sfx:"Product",b:"down",key:"stockout_products_count",pk:"stockout_products_count",l:B+"stock-report",n:N.odoo},
  {d:"purchase",t:"Available Products",c:"Count of products with stock > 0.",s:"Inventory · Reporting",f:"count",sfx:"Product",b:"up",key:"available_products_count",pk:"available_products_count",l:B+"stock-report",n:N.odoo},
  {d:"purchase",t:"New Products",c:"Count of products created in range.",s:"Inventory · Products",f:"count",sfx:"Product",b:"up",key:"new_products_count",pk:"new_products_count",dt:1,l:B+"action-391",n:N.odoo},
@@ -248,7 +248,7 @@ const K = [
  {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",pk:"cs_open_count",plabel:"Last week (10-12-2026)",n:N.hd}
 ];
 // card order = Weekly Meeting 28-11-2026 slides; cards not in the slides come last in their section
-const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Total Collected", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 100 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Returns Count & Value", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
+const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Total Collected", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 20 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Returns Count & Value", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
 
 /* ---------- formatting ---------- */
 const nv = v => v === null || v === undefined || v === "" || Number.isNaN(Number(v));
@@ -272,7 +272,7 @@ let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = 
 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
 const MANUAL_CURRENT = {
-  crm_activities_count: 554,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
+  crm_activities_count: 319,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
   // Marketing + Customer Service — reports dated 18-12-2026 (previous report 10-12-2026 is now the "last week" base in PREV_BENCHMARKS)
   mk_posts: 5, mk_organic_views: 12117, mk_campaign_views: 142573, marketing_views_count: 12117 + 142573,
   mk_engagement: 15, mk_new_followers: 43, mk_total_followers: 28703,
@@ -377,7 +377,7 @@ const ROCKS = {
     {t:"Active Customers", op:">=", v:650, f:"count", kpi:"Active Customers"},
     {t:"Retention Rate", op:">=", v:80, f:"pct", kpi:"Retention Rate"}],
   purchase: [
-    {t:"ATP", op:">=", v:97, f:"pct", kpi:"StockOut – Top 100 SKU", inv:true}],
+    {t:"ATP", op:">=", v:97, f:"pct", kpi:"StockOut – Top 20 SKU", inv:true}],
   logistics: [
     {t:"OTIF", op:">=", v:95, f:"pct"}],
 };
