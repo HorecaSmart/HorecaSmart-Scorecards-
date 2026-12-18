@@ -141,7 +141,7 @@ const PREV_BENCHMARKS = {   // = last week's numbers as measured on 12-12-2026 (
   dso_mas_credit:37,dso_mas_cash:36,dso_horeca_credit:27,dso_horeca_cash:13,dso_other:55,col_total_collected:451000,total_visits:9,
   col_due_over_60_days:15300000,collection_variance_percentage:27.1,col_unpaid_cash_mas:2000000,col_unpaid_cash_horeca:2000000,documented_credit_percent:73.1,
   gmv_mas:9100000,mas_customers:40,mas_orders:65,products_sold_mas:45,gmv_horeca:3000000,horeca_customers:171,horeca_orders:201,
-  products_sold_horeca:262,active_customers_30d:443,new_customers_count:12,retention_rate_pct:64.9,sales_by_app_pct:50,crm_activities_count:554,
+  products_sold_horeca:262,active_customers_30d:443,new_customers_count:12,retention_rate_pct:64.9,sales_by_app_pct:50,crm_activities_count:319,
   stockout_top100_pct:14,stockout_products_count:135,available_products_count:561,new_products_count:10,products_purchased_count:138,
   purchase_orders_count:60,receipts_under_24h_pct:62,gross_margin_mas_pct:7,gross_margin_horeca_pct:13.1,
   margin_lte_1_pct_count:14,variance_of_prices_count:8,inventory_days:23,internal_transfers_count:3,company_transfers_count:14,
@@ -272,7 +272,7 @@ let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = 
 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
 const MANUAL_CURRENT = {
-  crm_activities_count: 319,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
+  crm_activities_count: 554,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
   // Marketing + Customer Service — reports dated 18-12-2026 (previous report 10-12-2026 is now the "last week" base in PREV_BENCHMARKS)
   mk_posts: 5, mk_organic_views: 12117, mk_campaign_views: 142573, marketing_views_count: 12117 + 142573,
   mk_engagement: 15, mk_new_followers: 43, mk_total_followers: 28703,
