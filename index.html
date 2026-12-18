@@ -288,6 +288,14 @@ const CS_TYPE_OLD = [["نقص مخزون",24],["لف / تغليف",18],["مشك�
 const CS_TYPE = [["غير محدد",9],["تلف / تغليف",8],["نقص مخزون",6],["صلاحية منتج",4],["مشكلة مع المندوب",3],["تلف / تغليف، نقص مخزون",1],["تأخر توصيل",1],["خطأ في الطلب العميل",1]];  // 18-12-2026 (33 of 35 visible)
 const CS_TOTAL = 35;
 const CS_DEPT_TOTAL = 63;   // department chart is still the 10-12-2026 report (not in the new screenshots)
+/* ---------- Customer Debt follow-up (source: Customer_Debt_Reconciled_Final.xlsx, sheet "مديونية العملاء", totals row excluded) ---------- */
+const DEBT = {
+  total: 65364440.62, due: 47993679.02,            // matches the sheet totals row (Total / Total Due)
+  late: 53, defaulted: 13, lateDue: 41799820.64,   // status متاخر / متعثر
+  nProblem: 106,                                   // customers with a responsible department in the sheet
+  dept: [["العميل",53,24676878],["العميل - الحسابات",13,11522308],["الحسابات",33,6424063],["المبيعات",7,1635831]],   // [name, customers, due EGP]
+  issue: [["عدم الالتزام بشروط السداد",28,24895299],["غير محدد",20,5693585],["البيع دون تحصيل",12,4514955],["عدم تسوية حساب العميل",21,2967642],["تأخر إصدار الفواتير أو إرسال كشف الحساب",6,2516229],["عدم مطابقة كشف الحساب",4,2027185],["توقف العميل عن التعامل",4,1666541],["خطأ في تسجيل التحصيلات أو الفواتير",6,347546],["تأخر متابعة المديونية",1,175207],["عدم مراجعه الحساب",4,-545109]]
+};
 function getVal(k, d) { if (!d) return null; if (d === cur && MANUAL_CURRENT[k.key] !== undefined) return MANUAL_CURRENT[k.key]; if (nv(d[k.key])) return null; return Number(d[k.key]) * (k.k0 || 1); }
 
 function status(k, v) {
@@ -438,10 +446,28 @@ function csPanels() {
     bars("Issue Type (نوع المشكلة)", `Most frequent issues, as shown in the report (${CS_TYPE.reduce((a, r) => a + r[1], 0)} of ${CS_TOTAL} tickets) · ${REPORT_DATE}`, CS_TYPE, "red") + `</div>`;
 }
 
+function debtPanels() {
+  const D = DEBT, dueBase = D.dept.reduce((a, r) => a + r[2], 0), issBase = D.issue.reduce((a, r) => a + r[2], 0);
+  const bars = (title, sub, rows, base, cls) => `<div class="panel"><h4>${title}</h4><span class="muted">${sub}</span>` + rows.map(([n, c, v]) => {
+    const pct = base > 0 ? Math.max(0, Math.round(v / base * 100)) : 0;
+    return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${fmt.money(v)} · ${c} عميل</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
+  }).join("") + `</div>`;
+  const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${note}</small>` : ""}</span><b>${v}</b></div>`;
+  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (متابعة مديونية العملاء)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final.xlsx</span></div><div class="panels" style="margin-top:0">` +
+    `<div class="panel"><h4>Debt Summary (ملخص المديونية)</h4><span class="muted">All customers in the debt sheet</span>` +
+    row("Total Debt (إجمالي المديونية)", fmt.money(D.total), fmt.exact(D.total)) +
+    row("Total Due (المستحق)", fmt.money(D.due), `${fmt.pct(D.due / D.total * 100)} of total debt · ${fmt.exact(D.due)}`) +
+    row("Late Customers (العملاء المتأخرة)", `<span class="badge b-bad">${D.late + D.defaulted} عميل</span>`, `${D.late} متأخر + ${D.defaulted} متعثر · due ${fmt.money(D.lateDue)}`) +
+    `</div>` +
+    bars("Responsible Department (القسم المسؤول)", `Due amount by department · ${D.nProblem} customers with a logged problem`, D.dept, dueBase, "") +
+    bars("Issue Type (سبب المشكلة)", `Due amount by cause · ${D.nProblem} customers · bar = share of due`, D.issue, issBase, "red") + `</div>`;
+}
+
 function renderAll() {
   renderRocks();
   document.getElementById("extra-marketing").innerHTML = marketingPanels();
   document.getElementById("extra-cs").innerHTML = csPanels();
+  document.getElementById("extra-collection").innerHTML = debtPanels();
   DEPTS.forEach(([id]) => { document.getElementById("grid-" + id).innerHTML = sectionKpis(id).map(k => cardHtml(k)).join(""); });
   DEPTS.forEach(([id]) => {
     const ks = sectionKpis(id), c = ks.filter(k => getVal(k, cur) !== null).length;
