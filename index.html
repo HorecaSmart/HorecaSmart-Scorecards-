@@ -94,7 +94,6 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
       </div>
        <div class="group">
         <button class="btn btn-primary" onclick="loadScorecard()">Refresh Live Data</button>
-        <button class="btn" id="syncBtn" onclick="syncNow()">Sync from Odoo</button>
         <button class="btn" id="themeBtn" onclick="toggleTheme()">Dark Mode</button>
         <button class="btn" id="signOutBtn" onclick="doLogout()" style="display:none">Sign out</button>
       </div>
@@ -107,7 +106,7 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
       <label class="muted">To <input type="date" id="dateTo" class="btn" onchange="loadScorecard()" /></label>
       <button class="btn" onclick="clearDates()">Clear Dates</button>
     </div>
-    <div class="group"><span id="odooSync" class="period">Last Odoo sync: …</span><span id="statusText" class="muted">Loading…</span></div>
+    <div class="group" style="display:none"><span id="odooSync" class="period"></span><span id="statusText" class="muted"></span></div>
   </div>
   <div class="banner" id="errBanner"></div>
 
@@ -600,11 +599,6 @@ async function loadSyncTime() {   // sync_status(): last_activity = latest job s
   const when = new Date(s.last_activity).toLocaleString("en-GB", { timeZone: "Africa/Cairo", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: true });
   el.textContent = `Last Odoo sync: ${when}${s.error_text ? " • ⚠ sync error" : ""}`;
   el.title = s.error_text || "Cairo time";
-  const jobs = s.jobs || [];
-  if (jobs.length && jobs.some(j => !j.done) && !jobs.some(j => j.error) && !syncPoll) {   // a sync is already running -> follow it, don't just show the old time
-    document.getElementById("syncBtn").disabled = true;
-    pollSync();
-  }
 }
 
 async function loadScorecard() {
@@ -680,7 +674,7 @@ async function saveBudget() {
 /* ---------- Manual sync button (signed-in users only) ---------- */
 let syncPoll = null, syncLastDone = -1, syncLastChange = 0, syncLastReload = 0;
 async function syncNow() {
-  const btn = document.getElementById("syncBtn"), el = document.getElementById("odooSync");
+  const btn = (document.getElementById("syncBtn") || {}), el = document.getElementById("odooSync");
   btn.disabled = true; el.textContent = "Requesting sync…";
   const { data, error } = await sb.rpc("request_sync");
   if (error) { el.textContent = "Sync request failed: " + error.message; btn.disabled = false; return; }
@@ -690,7 +684,7 @@ async function syncNow() {
 }
 async function pollSync() {
   clearTimeout(syncPoll); syncPoll = null;
-  const btn = document.getElementById("syncBtn"), el = document.getElementById("odooSync");
+  const btn = (document.getElementById("syncBtn") || {}), el = document.getElementById("odooSync");
   const { data, error } = await sb.rpc("sync_status");
   if (error || !data) { el.textContent = "Sync status unavailable"; btn.disabled = false; return; }
   const jobs = data.jobs || [], done = jobs.filter(j => j.done).length, bad = jobs.find(j => j.error), running = jobs.find(j => !j.done);
