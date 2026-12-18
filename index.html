@@ -149,7 +149,11 @@ const PREV_BENCHMARKS = {   // = last week's numbers as measured on 5-12-2026 (t
   nearexpire_products_count:59,returns_mas_pct:19.4,returns_horeca_pct:80.6,returns_mas_val:1000000,returns_horeca_val:232900,orders_to_validate_count:29,
   validate_after_11am_pct:33.5,orders_lt_3000_mas:4,orders_lt_3000_horeca:26,
   variance_of_prices_pct:6.6,
-  returns_count:62
+  returns_count:62,
+  // Marketing + Customer Service: previous report (10-12-2026) = last week
+  mk_posts:9, mk_organic_views:7809, mk_campaign_views:82738, marketing_views_count:90547,
+  mk_engagement:202, mk_new_followers:34, mk_total_followers:28695,
+  cs_tickets_count:63, cs_solved_count:52, cs_open_count:11
 };
 /* Targets: ONLY the Q3 Rocks of the 28-Nov deck (slides 14-15). Status = On Track if met, At Risk if within tolerance, else Off Track. */
 const _v2 = true;
@@ -233,16 +237,16 @@ const K = [
  {d:"logistics",t:"Orders < 3000 MAS",c:"MAS orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_mas",pk:"orders_lt_3000_mas",dt:1,l:B+"sales",n:N.odoo},
  {d:"logistics",t:"Orders < 3000 Horeca",c:"Horeca orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_horeca",pk:"orders_lt_3000_horeca",dt:1,l:B+"sales",n:N.odoo},
 
- {d:"marketing",t:"Posts",c:"Organic posts published across the 3 pages (Horeca Smart, Horeca Academy, Horeca In). Report dated 10-12-2026.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_posts",n:N.meta},
- {d:"marketing",t:"Organic Views",c:"Organic views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_organic_views",n:N.meta},
- {d:"marketing",t:"Campaign Views",c:"Paid campaign views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_campaign_views",n:N.meta},
- {d:"marketing",t:"Views",c:"Marketing Department – Meta (organic + campaign views).",s:"Social Media · Meta",f:"count",b:"up",key:"marketing_views_count",n:N.meta},
- {d:"marketing",t:"Organic Engagement",c:"Organic engagement across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_engagement",n:N.meta},
- {d:"marketing",t:"New Followers",c:"New followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_new_followers",n:N.meta},
- {d:"marketing",t:"Total Followers",c:"Total followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_total_followers",n:N.meta},
- {d:"cs",t:"Count Of Tickets",c:"Customer Service – tickets logged (from the customer issues log, counted directly from rows). Report dated 10-12-2026.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_tickets_count",n:N.hd},
- {d:"cs",t:"Tickets Solved",c:"Tickets solved.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"up",key:"cs_solved_count",n:N.hd},
- {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",n:N.hd}
+ {d:"marketing",t:"Posts",c:"Organic posts published across the 3 pages (Horeca Smart, Horeca Academy, Horeca In). Report dated 18-12-2026.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_posts",pk:"mk_posts",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"marketing",t:"Organic Views",c:"Organic views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_organic_views",pk:"mk_organic_views",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"marketing",t:"Campaign Views",c:"Paid campaign views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_campaign_views",pk:"mk_campaign_views",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"marketing",t:"Views",c:"Marketing Department – Meta (organic + campaign views).",s:"Social Media · Meta",f:"count",b:"up",key:"marketing_views_count",pk:"marketing_views_count",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"marketing",t:"Organic Engagement",c:"Organic engagement across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_engagement",pk:"mk_engagement",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"marketing",t:"New Followers",c:"New followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_new_followers",pk:"mk_new_followers",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"marketing",t:"Total Followers",c:"Total followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_total_followers",pk:"mk_total_followers",plabel:"Last week (10-12-2026)",n:N.meta},
+ {d:"cs",t:"Count Of Tickets",c:"Customer Service – tickets logged (from the customer issues log, counted directly from rows). Report dated 18-12-2026.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_tickets_count",pk:"cs_tickets_count",plabel:"Last week (10-12-2026)",n:N.hd},
+ {d:"cs",t:"Tickets Solved",c:"Tickets solved.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"up",key:"cs_solved_count",pk:"cs_solved_count",plabel:"Last week (10-12-2026)",n:N.hd},
+ {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",pk:"cs_open_count",plabel:"Last week (10-12-2026)",n:N.hd}
 ];
 // card order = Weekly Meeting 28-11-2026 slides; cards not in the slides come last in their section
 const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "Total Collected", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 100 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Returns Count & Value", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
@@ -270,19 +274,21 @@ let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
 const MANUAL_CURRENT = {
   crm_activities_count: 319,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
-  // Marketing + Customer Service — reports dated 10-12-2026
-  mk_posts: 9, mk_organic_views: 7809, mk_campaign_views: 82738, marketing_views_count: 7809 + 82738,
-  mk_engagement: 202, mk_new_followers: 34, mk_total_followers: 28695,
-  cs_tickets_count: 63, cs_solved_count: 52, cs_open_count: 11 };
-const REPORT_DATE = "10-12-2026";
+  // Marketing + Customer Service — reports dated 18-12-2026 (previous report 10-12-2026 is now the "last week" base in PREV_BENCHMARKS)
+  mk_posts: 5, mk_organic_views: 12117, mk_campaign_views: 142573, marketing_views_count: 12117 + 142573,
+  mk_engagement: 15, mk_new_followers: 43, mk_total_followers: 28703,
+  cs_tickets_count: 35, cs_solved_count: 18, cs_open_count: 17 };
+const REPORT_DATE = "18-12-2026";
 const MK_PAGES = [   // per page, as in the Organic report. null = not available
-  {name:"Horeca Smart",   src:"Automatic",      posts:8, org:7077, camp:82738, eng:174,  engNote:"avg 21.8 / post", newF:34,   total:23639},
-  {name:"Horeca Academy", src:"Business Suite", posts:1, org:641,  camp:null,  eng:28,   engNote:"avg 28 / post",   newF:null, total:null, campNote:"Not available from Business Suite", newNote:"Not available", totNote:"Not available"},
-  {name:"Horeca In",      src:"Automatic",      posts:0, org:91,   camp:0,     eng:null, engNote:"Needs pages_read_user_content permission", newF:0, total:5056}
+  {name:"Horeca Smart",   src:"Automatic",      posts:3, org:4626, camp:142573, eng:10,  engNote:"avg 3.3 / post", newF:39,   total:null, totNote:"Not visible in the 18-12 screenshot"},
+  {name:"Horeca Academy", asof:"10-12-2026", src:"Business Suite", posts:1, org:641,  camp:null,  eng:28,   engNote:"avg 28 / post",   newF:null, total:null, campNote:"Not available from Business Suite", newNote:"Not available", totNote:"Not available"},
+  {name:"Horeca In",      asof:"10-12-2026", src:"Automatic",      posts:0, org:91,   camp:0,     eng:null, engNote:"Needs pages_read_user_content permission", newF:0, total:5056}
 ];
 const CS_DEPT = [["المخزن",27],["السيستم",18],["العميل",8],["المبيعات",3],["الابلكيشن",2],["المخزن - التوصيل",2],["المشتريات",2],["غير محدد",1]];
-const CS_TYPE = [["نقص مخزون",24],["لف / تغليف",18],["مشكلة مع المندوب",7],["صلاحية منتج",3],["منتج لم يخرج من المخزن",3],["فاتورة خطأ مبيعات",2],["نقص مخزون، صلاحية منتج",1],["نقص مخزون، تلف / تغليف",1]];
-const CS_TOTAL = 63;
+const CS_TYPE_OLD = [["نقص مخزون",24],["لف / تغليف",18],["مشكلة مع المندوب",7],["صلاحية منتج",3],["منتج لم يخرج من المخزن",3],["فاتورة خطأ مبيعات",2],["نقص مخزون، صلاحية منتج",1],["نقص مخزون، تلف / تغليف",1]];
+const CS_TYPE = [["غير محدد",9],["تلف / تغليف",8],["نقص مخزون",6],["صلاحية منتج",4],["مشكلة مع المندوب",3],["تلف / تغليف، نقص مخزون",1],["تأخر توصيل",1],["خطأ في الطلب العميل",1]];  // 18-12-2026 (33 of 35 visible)
+const CS_TOTAL = 35;
+const CS_DEPT_TOTAL = 63;   // department chart is still the 10-12-2026 report (not in the new screenshots)
 function getVal(k, d) { if (!d) return null; if (d === cur && MANUAL_CURRENT[k.key] !== undefined) return MANUAL_CURRENT[k.key]; if (nv(d[k.key])) return null; return Number(d[k.key]) * (k.k0 || 1); }
 
 function status(k, v) {
@@ -297,7 +303,7 @@ function status(k, v) {
 function compare(k, v) {
   let p = null, label = "";
   // Base of comparison = the Weekly Meeting numbers (PREV_BENCHMARKS), dated 5-12-2026. Live prev-period / snapshot only if a KPI has no benchmark.
-  if (k.pk && !nv(PREV_BENCHMARKS[k.pk])) { p = PREV_BENCHMARKS[k.pk]; label = WEEKLY_LABEL; }
+  if (k.pk && !nv(PREV_BENCHMARKS[k.pk])) { p = PREV_BENCHMARKS[k.pk]; label = k.plabel || WEEKLY_LABEL; }
   else if (k.special === "budget") {
     if (!nv(cur.expenses_prev_pct)) { p = Number(cur.expenses_prev_pct); label = `Prev. month (${cur.expenses_prev_month})`; }
   }
@@ -418,16 +424,16 @@ const sectionKpis = id => K.filter(k => k.d === id).sort((a, b) => ORDER.indexOf
 const dash = '<span class="muted">—</span>';
 function marketingPanels() {
   const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${esc(note)}</small>` : ""}</span><b>${v === null ? dash : fmt.count(v)}</b></div>`;
-  return `<div class="panels">` + MK_PAGES.map(pg => `<div class="panel"><h4>${esc(pg.name)}</h4><span class="muted">${esc(pg.src)} · Last update: ${REPORT_DATE}</span>` +
+  return `<div class="panels">` + MK_PAGES.map(pg => `<div class="panel"><h4>${esc(pg.name)}</h4><span class="muted">${esc(pg.src)} · Last update: ${pg.asof || REPORT_DATE}</span>` +
     row("Posts", pg.posts) + row("Organic views", pg.org) + row("Campaign views", pg.camp, pg.camp === null ? pg.campNote : "") +
     row("Engagement", pg.eng, pg.engNote) + row("New followers", pg.newF, pg.newF === null ? pg.newNote : "") + row("Total followers", pg.total, pg.total === null ? pg.totNote : "") + `</div>`).join("") + `</div>`;
 }
 function csPanels() {
-  const bars = (title, sub, rows, cls) => `<div class="panel"><h4>${title}</h4><span class="muted">${sub}</span>` + rows.map(([n, c]) => {
-    const pct = Math.round(c / CS_TOTAL * 100);
+  const bars = (title, sub, rows, cls, total = CS_TOTAL) => `<div class="panel"><h4>${title}</h4><span class="muted">${sub}</span>` + rows.map(([n, c]) => {
+    const pct = Math.round(c / total * 100);
     return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${pct}% · ${c}</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
   }).join("") + `</div>`;
-  return `<div class="panels">` + bars("Responsible Department (القسم المسؤول)", "Tickets by responsible department", CS_DEPT, "") +
+  return `<div class="panels">` + bars("Responsible Department (القسم المسؤول)", "Report of 10-12-2026 (63 tickets) — not updated: this chart is not in the 18-12 screenshots", CS_DEPT, "", CS_DEPT_TOTAL) +
     bars("Issue Type (نوع المشكلة)", `Most frequent issues, as shown in the report (${CS_TYPE.reduce((a, r) => a + r[1], 0)} of ${CS_TOTAL} tickets) · ${REPORT_DATE}`, CS_TYPE, "red") + `</div>`;
 }
 
