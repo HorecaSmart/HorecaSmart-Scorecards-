@@ -363,7 +363,7 @@ function cardHtml(k, compact) {
 const ROCKS = {
   collection: [
     {t:"Collection On Time", op:">=", v:90, f:"pct", kpi:"Collection Variance", inv:true},
-    {t:"DSO", op:"<=", v:35, f:"days", parts:[["MAS Credit","dso_mas_credit"],["MAS Cash","dso_mas_cash"],["Horeca Credit","dso_horeca_credit"],["Horeca Cash","dso_horeca_cash"],["Other","dso_other"]]},
+    {t:"DSO", op:"<=", v:35, f:"days", parts:[["MAS Credit","dso_mas_credit"],["MAS Cash","dso_mas_cash",0],["Horeca Credit","dso_horeca_credit"],["Horeca Cash","dso_horeca_cash",0],["Other","dso_other"]]},
     {t:"Due > 60 Days", op:"<=", v:5, f:"pct", key:"aged_over_60_pct"}],
   sales: [
     {t:"Active Customers", op:">=", v:650, f:"count", kpi:"Active Customers"},
@@ -379,10 +379,12 @@ const rockFmt = (r, v) => r.f === "pct" ? `${Math.round(v * 10) / 10}%` : r.f ==
 function rockEval(r) {
   const target = `Target ${r.op} ${rockFmt(r, r.v)}`;
   if (r.parts) {
-    const vals = r.parts.map(([n, key]) => [n, cur ? rockNum(cur[key]) : null]);
-    const detail = vals.map(([n, v]) => `${n}: ${v === null ? "—" : Math.round(v * 10) / 10}${v === null ? "" : rockMet(r, v) ? " ✓" : " ✗"}`).join(" • ");
+    // optional 3rd item of a part = its own target (e.g. Cash segments target 0), otherwise the rock's target
+    const vals = r.parts.map(([n, key, t]) => [n, cur ? rockNum(cur[key]) : null, t === undefined ? r.v : t]);
+    const met = (v, t) => rockMet({ op: r.op, v: t }, v);
+    const detail = vals.map(([n, v, t]) => `${n}: ${v === null ? "—" : Math.round(v * 10) / 10}${v === null ? "" : met(v, t) ? " ✓" : " ✗"}${t !== r.v ? ` (target ${r.op} ${t})` : ""}`).join(" • ");
     if (vals.some(([, v]) => v === null)) return {target, detail, state:"na"};
-    const ok = vals.filter(([, v]) => rockMet(r, v)).length;
+    const ok = vals.filter(([, v, t]) => met(v, t)).length;
     return {target, detail, state: ok === vals.length ? "met" : "no", pct: ok / vals.length * 100, big: `${ok}/${vals.length}`, sub: "segments on target", text: `${ok}/${vals.length} segments on target`};
   }
   const k = r.kpi ? K.find(x => x.t === r.kpi) : null;
