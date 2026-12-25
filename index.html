@@ -68,6 +68,16 @@ body.dark .tip>span{color:#071225}.tip:hover>span,.tip:focus-within>span{display
 .login-box{background:var(--bg-card);border:1px solid var(--border);border-top:5px solid var(--primary);border-radius:14px;padding:28px;width:100%;max-width:380px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
 .login-box input{border:1px solid var(--border);background:var(--bg-page);color:var(--text-main);padding:10px 12px;border-radius:8px;font-size:1rem}
 .login-err{color:var(--bad-text);font-size:.85rem;min-height:1.1em}
+.slide-card{text-align:center;padding:48px 28px;border-top:5px solid var(--primary);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:360px}
+.slide-card h2{margin:0;font-size:2.2rem;color:var(--navy);font-weight:800}
+.slide-card p{margin:0;font-size:1.1rem;color:var(--text-muted);max-width:600px;line-height:1.6}
+.agenda-list{text-align:left;width:100%;max-width:640px;margin:12px auto 0;display:flex;flex-direction:column;gap:12px}
+.agenda-item{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--neutral-bg);border-left:4px solid var(--primary);border-radius:10px;padding:14px 18px;font-weight:700;color:var(--navy);font-size:1rem}
+.agenda-item span.time{font-size:.85rem;font-weight:600;color:var(--text-muted);white-space:nowrap}
+.positive-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;width:100%;max-width:960px;margin:16px auto 0;text-align:left}
+.positive-box{background:var(--neutral-bg);border:1px solid var(--border);border-top:4px solid #16a34a;border-radius:12px;padding:16px}
+.positive-box h4{margin:0 0 8px;color:var(--navy)}
+.positive-box textarea{width:100%;min-height:80px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--bg-card);color:var(--text-main);font-family:inherit;font-size:.9rem;resize:vertical}
 </style>
 </head>
 <body>
@@ -542,18 +552,74 @@ function renderAll() {
 }
 
 /* ---------- layout / tabs ---------- */
+const SLIDES = ["welcome", "agenda", "positive", "thankyou"];
+function buildSlidePanels() {
+  return `
+  <div class="card" id="sec-welcome" style="display:none">
+    <div class="slide-card">
+      <div class="badge b-neu" style="font-size:.85rem;padding:6px 14px">HORECA SMART — Your Smart Choice</div>
+      <h2>Welcome to the Weekly Meeting</h2>
+      <p>Let's discuss progress, challenges, and future plans.</p>
+    </div>
+  </div>
+  <div class="card" id="sec-agenda" style="display:none">
+    <div class="slide-card">
+      <h2>Agenda</h2>
+      <div class="agenda-list">
+        <div class="agenda-item"><span>1. Positive Points</span><span class="time">10 min</span></div>
+        <div class="agenda-item"><span>2. Department Presentations</span><span class="time">10 min</span></div>
+        <div class="agenda-item"><span>3. Company &amp; Department Scorecards - Rocks</span><span class="time">10 min</span></div>
+        <div class="agenda-item"><span>4. Top 3 Issues + 5 Whys</span><span class="time">45 min (7 min / dept)</span></div>
+        <div class="agenda-item"><span>5. CEO Decisions Required</span><span class="time">10 min</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="sec-positive" style="display:none">
+    <div class="slide-card">
+      <div class="badge b-good" style="font-size:.85rem;padding:6px 14px">KEEP GOING, KEEP GROWING</div>
+      <h2>Positive Points</h2>
+      <p>أبرز الإنجازات والنقاط الإيجابية لهذا الأسبوع:</p>
+      <div class="positive-grid">
+        <div class="positive-box"><h4>1. Finance &amp; Collection</h4><textarea id="pos-finance" placeholder="اكتبي النقاط الإيجابية هنا..."></textarea></div>
+        <div class="positive-box"><h4>2. Sales &amp; Marketing</h4><textarea id="pos-sales" placeholder="اكتبي النقاط الإيجابية هنا..."></textarea></div>
+        <div class="positive-box"><h4>3. Purchase &amp; Logistics</h4><textarea id="pos-ops" placeholder="اكتبي النقاط الإيجابية هنا..."></textarea></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="sec-thankyou" style="display:none">
+    <div class="slide-card">
+      <div class="badge b-neu" style="font-size:.85rem;padding:6px 14px">HORECA SMART — Your Smart Choice</div>
+      <h2>Thank You</h2>
+      <p>Please feel free to ask questions or discuss ideas.</p>
+    </div>
+  </div>`;
+}
 (function build() {
-  document.getElementById("sectionTabs").innerHTML = `<button class="tab-btn active" data-sec="all">All Sections</button>` +
-    DEPTS.map(([id, tab]) => `<button class="tab-btn" data-sec="${id}">${tab}</button>`).join("");
-  document.getElementById("sections").innerHTML = DEPTS.map(([id, , name]) =>
-    `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div id="extra-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("");
+  document.getElementById("sectionTabs").innerHTML =
+    `<button class="tab-btn" data-sec="welcome">Welcome</button>` +
+    `<button class="tab-btn" data-sec="agenda">Agenda</button>` +
+    `<button class="tab-btn" data-sec="positive">Positive Points</button>` +
+    `<button class="tab-btn active" data-sec="all">All Sections</button>` +
+    DEPTS.map(([id, tab]) => `<button class="tab-btn" data-sec="${id}">${tab}</button>`).join("") +
+    `<button class="tab-btn" data-sec="thankyou">Thank You</button>`;
+  document.getElementById("sections").innerHTML =
+    buildSlidePanels() +
+    DEPTS.map(([id, , name]) =>
+      `<div class="card" id="sec-${id}"><div class="sec-head"><h3>${name}</h3><span class="muted" id="cov-${id}"></span></div><div class="grid" id="grid-${id}"></div><div id="extra-${id}"></div><div class="rocks" id="rocks-${id}"></div></div>`).join("");
   document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => setSection(b.dataset.sec, b));
+  ["pos-finance", "pos-sales", "pos-ops"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    try { const saved = localStorage.getItem("hs-" + id); if (saved !== null) el.value = saved; } catch (e) {}
+    el.addEventListener("input", () => { try { localStorage.setItem("hs-" + id, el.value); } catch (e) {} });
+  });
   const dark = (() => { try { return localStorage.getItem("hs-theme") === "dark"; } catch (e) { return false; } })();
   if (dark) document.body.classList.add("dark");
   document.getElementById("themeBtn").textContent = document.body.classList.contains("dark") ? "Light Mode" : "Dark Mode";
 })();
 function setSection(sec, btn) {
   document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active")); if (btn) btn.classList.add("active");
+  SLIDES.forEach(s => document.getElementById("sec-" + s).style.display = (sec === s) ? "block" : "none");
   DEPTS.forEach(([id]) => document.getElementById("sec-" + id).style.display = (sec === "all" || sec === id) ? "block" : "none");
 }
 function toggleTheme() {
