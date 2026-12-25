@@ -296,6 +296,22 @@ const DEBT = {
   dept: [["العميل",53,24676878],["العميل - الحسابات",13,11522308],["الحسابات",33,6424063],["المبيعات",7,1635831]],   // [name, customers, due EGP]
   issue: [["عدم الالتزام بشروط السداد",28,24895299],["غير محدد",20,5693585],["البيع دون تحصيل",12,4514955],["عدم تسوية حساب العميل",21,2967642],["تأخر إصدار الفواتير أو إرسال كشف الحساب",6,2516229],["عدم مطابقة كشف الحساب",4,2027185],["توقف العميل عن التعامل",4,1666541],["خطأ في تسجيل التحصيلات أو الفواتير",6,347546],["تأخر متابعة المديونية",1,175207],["عدم مراجعه الحساب",4,-545109]]
 };
+/* ---------- Sales Customer Issues follow-up (source: منتجات (1).xlsx, Sheet1) ---------- */
+const SALES_ISSUES = {
+  total: 60,
+  customers: 51,
+  withInvoice: 31,
+  sales: [["دنيا", 28], ["مني", 18], ["ريهام", 12], ["لميس", 1], ["غير محدد", 1]],
+  issue: [
+    ["نواقص مشتريات", 45],
+    ["نواقص مشتريات ومخزن", 6],
+    ["اقل من الليمت", 3],
+    ["مشكلة حسابات", 2],
+    ["اسعار", 2],
+    ["نواقص مشتريات ونواقص تحويلات", 1],
+    ["مشكلة مخزن", 1]
+  ]
+};
 function getVal(k, d) { if (!d) return null; if (d === cur && MANUAL_CURRENT[k.key] !== undefined) return MANUAL_CURRENT[k.key]; if (nv(d[k.key])) return null; return Number(d[k.key]) * (k.k0 || 1); }
 
 function status(k, v) {
@@ -463,11 +479,29 @@ function debtPanels() {
     bars("Issue Type (سبب المشكلة)", `Due amount by cause · ${D.nProblem} customers · bar = share of due`, D.issue, issBase, "red") + `</div>`;
 }
 
+function salesIssuesPanels() {
+  const S = SALES_ISSUES;
+  const bars = (title, sub, rows, cls) => `<div class="panel"><h4>${title}</h4><span class="muted">${sub}</span>` + rows.map(([n, c]) => {
+    const pct = Math.round(c / S.total * 100);
+    return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${pct}% · ${c}</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
+  }).join("") + `</div>`;
+  const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${note}</small>` : ""}</span><b>${v}</b></div>`;
+  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Issues Follow-up (متابعة مشاكل العملاء)</span><span class="badge b-neu">Source: منتجات (1).xlsx</span></div><div class="panels" style="margin-top:0">` +
+    `<div class="panel"><h4>Issues Summary (ملخص المشاكل)</h4><span class="muted">All logged customer issues in Sheet1</span>` +
+    row("Total Issues (إجمالي المشاكل)", `<span class="badge b-bad">${S.total} مشكلة</span>`, "After merging whitespace & typo variants") +
+    row("Affected Customers (عدد العملاء)", `${S.customers} عميل`, "Unique customer names") +
+    row("With Invoice (مرتبطة بفاتورة)", `${S.withInvoice} / ${S.total}`, `${fmt.pct(S.withInvoice / S.total * 100)} of issues have an invoice number`) +
+    `</div>` +
+    bars("Sales Rep (مسؤول المبيعات)", `Issues count by sales rep · ${S.total} logged issues`, S.sales, "") +
+    bars("Issue Type (نوع المشكلة)", `Issues count by cause · ${S.total} logged issues · bar = share of total`, S.issue, "red") + `</div>`;
+}
+
 function renderAll() {
   renderRocks();
   document.getElementById("extra-marketing").innerHTML = marketingPanels();
   document.getElementById("extra-cs").innerHTML = csPanels();
   document.getElementById("extra-collection").innerHTML = debtPanels();
+  document.getElementById("extra-sales").innerHTML = salesIssuesPanels();
   DEPTS.forEach(([id]) => { document.getElementById("grid-" + id).innerHTML = sectionKpis(id).map(k => cardHtml(k)).join(""); });
   DEPTS.forEach(([id]) => {
     const ks = sectionKpis(id), c = ks.filter(k => getVal(k, cur) !== null).length;
