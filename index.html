@@ -312,6 +312,27 @@ const SALES_ISSUES = {
     ["مشكلة مخزن", 1]
   ]
 };
+/* ---------- Sheet2 Price Comparison & Top 5 Shortage Products (source: منتجات (1).xlsx) ---------- */
+const PRODUCT_ALERTS = {
+  shortageRows: 54,
+  shortageCustomers: 46,
+  expensiveCount: 34,
+  expensiveTotal: 35,
+  topShortage: [
+    ["زيت أولين", 10],
+    ["لبن لمار", 5],
+    ["بيبسي / سفن / ميرندا / كوكاكولا", 5],
+    ["كريمة طهي / المراعي", 3],
+    ["رز / دقيق / سكر", 3]
+  ],
+  topExpensive: [
+    ["جود فرانس رانش", 760, 470, 61.7],
+    ["إسبرايت أكشن", 125, 100, 25.0],
+    ["مايونيز هاينز كلاسيك", 450, 386.1, 16.6],
+    ["صلصة هاينز 360", 473, 417.3, 13.3],
+    ["جود فرانس رانش كريمي", 760, 685, 10.9]
+  ]
+};
 function getVal(k, d) { if (!d) return null; if (d === cur && MANUAL_CURRENT[k.key] !== undefined) return MANUAL_CURRENT[k.key]; if (nv(d[k.key])) return null; return Number(d[k.key]) * (k.k0 || 1); }
 
 function status(k, v) {
@@ -493,7 +514,18 @@ function salesIssuesPanels() {
     row("With Invoice (مرتبطة بفاتورة)", `${S.withInvoice} / ${S.total}`, `${fmt.pct(S.withInvoice / S.total * 100)} of issues have an invoice number`) +
     `</div>` +
     bars("Sales Rep (مسؤول المبيعات)", `Issues count by sales rep · ${S.total} logged issues`, S.sales, "") +
-    bars("Issue Type (نوع المشكلة)", `Issues count by cause · ${S.total} logged issues · bar = share of total`, S.issue, "red") + `</div>`;
+    bars("Issue Type (نوع المشكلة)", `Issues count by cause · ${S.total} logged issues · bar = share of total`, S.issue, "red") + `</div>` +
+    `<div class="panels" style="margin-top:12px">` +
+    `<div class="panel"><h4>Products Summary (ملخص النواقص والأسعار)</h4><span class="muted">Sheet1 shortages + Sheet2 price benchmark</span>` +
+    row("Shortage Products (منتجات النواقص)", `<span class="badge b-bad">${PRODUCT_ALERTS.shortageCustomers} عميل</span>`, `${PRODUCT_ALERTS.shortageRows} سجل نواقص في Sheet1`) +
+    row("Overpriced vs Avg (سعرها أعلى من المنافسين)", `<span class="badge b-warn">${PRODUCT_ALERTS.expensiveCount} / ${PRODUCT_ALERTS.expensiveTotal}</span>`, "Sheet2: سعر هوريكا أعلى من متوسط المنافسين") +
+    `</div>` +
+    `<div class="panel"><h4>Top 5 Shortage Products (أكثر 5 منتجات نواقص)</h4><span class="muted">Affected unique customers (عدد العملاء المتأثرين)</span>` +
+    PRODUCT_ALERTS.topShortage.map(([p, c]) => row(esc(p), `<span class="badge b-bad">${c} عميل</span>`, "نواقص في Sheet1")).join("") +
+    `</div>` +
+    `<div class="panel"><h4>Top 5 Overpriced Products (أغلى 5 منتجات في شيت 2)</h4><span class="muted">Horeca price vs competitors average (فرق السعر)</span>` +
+    PRODUCT_ALERTS.topExpensive.map(([p, h, a, pct]) => row(esc(p), `<span class="badge b-warn">+${pct}%</span>`, `هوريكا ${h} مقابل متوسط ${a}`)).join("") +
+    `</div></div>`;
 }
 
 function renderAll() {
