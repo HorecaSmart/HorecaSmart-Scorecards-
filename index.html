@@ -141,7 +141,7 @@ const PREV_BENCHMARKS = {   // = last week's numbers as measured on 19-12-2026 (
   dso_mas_credit:39,dso_mas_cash:31,dso_horeca_credit:26,dso_horeca_cash:13,dso_other:51,col_total_collected:5000000,total_visits:56,
   col_due_over_60_days:14800000,collection_variance_percentage:13.1,col_unpaid_cash_mas:1700000,col_unpaid_cash_horeca:1100000,documented_credit_percent:72.2,
   gmv_mas:5400000,mas_customers:35,mas_orders:57,products_sold_mas:49,gmv_horeca:3100000,horeca_customers:176,horeca_orders:200,
-  products_sold_horeca:229,active_customers_30d:427,new_customers_count:5,retention_rate_pct:62.4,sales_by_app_pct:50,crm_activities_count:554,
+  products_sold_horeca:229,active_customers_30d:427,new_customers_count:5,retention_rate_pct:62.4,sales_by_app_pct:50,crm_activities_count:319,
   stockout_top100_pct:0,stockout_products_count:128,available_products_count:573,new_products_count:3,products_purchased_count:118,
   purchase_orders_count:58,receipts_under_24h_pct:60.2,gross_margin_mas_pct:11.2,gross_margin_horeca_pct:7.7,
   margin_lte_1_pct_count:16,variance_of_prices_count:7,inventory_days:22,internal_transfers_count:10,company_transfers_count:13,
@@ -272,7 +272,7 @@ let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = 
 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
 const MANUAL_CURRENT = {
-  crm_activities_count: 471,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
+  crm_activities_count: 554,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
   // Marketing + Customer Service — reports dated 18-12-2026 (the 18-12-2026 report is now the "last week" base in PREV_BENCHMARKS)
   mk_posts: 5, mk_organic_views: 12117, mk_campaign_views: 142573, marketing_views_count: 12117 + 142573,
   mk_engagement: 15, mk_new_followers: 43, mk_total_followers: 28703,
@@ -453,7 +453,7 @@ function debtPanels() {
     return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${fmt.money(v)} · ${c} عميل</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
   }).join("") + `</div>`;
   const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${note}</small>` : ""}</span><b>${v}</b></div>`;
-  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (19-12-2026)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final.xlsx</span></div><div class="panels" style="margin-top:0">` +
+  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (متابعة مديونية العملاء)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final.xlsx</span></div><div class="panels" style="margin-top:0">` +
     `<div class="panel"><h4>Debt Summary (ملخص المديونية)</h4><span class="muted">All customers in the debt sheet</span>` +
     row("Total Debt (إجمالي المديونية)", fmt.money(D.total), fmt.exact(D.total)) +
     row("Total Due (المستحق)", fmt.money(D.due), `${fmt.pct(D.due / D.total * 100)} of total debt · ${fmt.exact(D.due)}`) +
