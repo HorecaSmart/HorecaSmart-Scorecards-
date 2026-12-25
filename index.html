@@ -133,26 +133,26 @@ const SUPABASE_ANON_KEY = "sb_publishable_BhUWLdcViTolo6qiySM60g_hS_0ivY2"; // p
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /* ---------- Static reference values: UNCHANGED from the original file ("Last week" of the 28-Nov deck) ---------- */
-const WEEKLY_LABEL = "Weekly Meeting 12-Dec-2026";
-const PREV_BENCHMARKS = {   // = last week's numbers as measured on 12-12-2026 (the comparison base for every card)
-  total_payable_local:26500000,total_receivable_gl:70400000,pending_custodies_gl:1600000,pending_loans_gl:583100,
-  unreconciled_bills_count:1,unreconciled_invoices_count:19,orders_to_invoice_before_today:48,invoicing_after_11am_pct:68.8,
-  invoicing_over_24h_excl_friday_pct:7.6,expenses_budget_over_pct:69.5,cancelled_invoices_count:0,
-  dso_mas_credit:37,dso_mas_cash:36,dso_horeca_credit:27,dso_horeca_cash:13,dso_other:55,col_total_collected:451000,total_visits:9,
-  col_due_over_60_days:15300000,collection_variance_percentage:27.1,col_unpaid_cash_mas:2000000,col_unpaid_cash_horeca:2000000,documented_credit_percent:73.1,
-  gmv_mas:9100000,mas_customers:40,mas_orders:65,products_sold_mas:45,gmv_horeca:3000000,horeca_customers:171,horeca_orders:201,
-  products_sold_horeca:262,active_customers_30d:443,new_customers_count:12,retention_rate_pct:64.9,sales_by_app_pct:50,crm_activities_count:319,
-  stockout_top100_pct:14,stockout_products_count:135,available_products_count:561,new_products_count:10,products_purchased_count:138,
-  purchase_orders_count:60,receipts_under_24h_pct:62,gross_margin_mas_pct:7,gross_margin_horeca_pct:13.1,
-  margin_lte_1_pct_count:14,variance_of_prices_count:8,inventory_days:23,internal_transfers_count:3,company_transfers_count:14,
-  nearexpire_products_count:56,returns_mas_pct:29.2,returns_horeca_pct:70.8,returns_mas_val:728600,returns_horeca_val:827600,orders_to_validate_count:13,
-  validate_after_11am_pct:38.4,orders_lt_3000_mas:4,orders_lt_3000_horeca:18,
+const WEEKLY_LABEL = "Weekly Meeting 19-Dec-2026";
+const PREV_BENCHMARKS = {   // = last week's numbers as measured on 19-12-2026 (the comparison base for every card)
+  total_payable_local:17200000,total_receivable_gl:68400000,pending_custodies_gl:1600000,pending_loans_gl:597200,
+  unreconciled_bills_count:30,unreconciled_invoices_count:89,orders_to_invoice_before_today:34,invoicing_after_11am_pct:82.4,
+  invoicing_over_24h_excl_friday_pct:5,expenses_budget_over_pct:124.1,cancelled_invoices_count:0,
+  dso_mas_credit:39,dso_mas_cash:31,dso_horeca_credit:26,dso_horeca_cash:13,dso_other:51,col_total_collected:5000000,total_visits:56,
+  col_due_over_60_days:14800000,collection_variance_percentage:13.1,col_unpaid_cash_mas:1700000,col_unpaid_cash_horeca:1100000,documented_credit_percent:72.2,
+  gmv_mas:5400000,mas_customers:35,mas_orders:57,products_sold_mas:49,gmv_horeca:3100000,horeca_customers:176,horeca_orders:200,
+  products_sold_horeca:229,active_customers_30d:427,new_customers_count:5,retention_rate_pct:62.4,sales_by_app_pct:50,crm_activities_count:319,
+  stockout_top100_pct:0,stockout_products_count:128,available_products_count:573,new_products_count:3,products_purchased_count:118,
+  purchase_orders_count:58,receipts_under_24h_pct:60.2,gross_margin_mas_pct:11.2,gross_margin_horeca_pct:7.7,
+  margin_lte_1_pct_count:16,variance_of_prices_count:7,inventory_days:22,internal_transfers_count:10,company_transfers_count:13,
+  nearexpire_products_count:55,returns_mas_pct:26.9,returns_horeca_pct:73.1,returns_mas_val:6100000,returns_horeca_val:330500,orders_to_validate_count:7,
+  validate_after_11am_pct:28.5,orders_lt_3000_mas:2,orders_lt_3000_horeca:7,
   variance_of_prices_pct:10.8,
-  returns_count:65,
-  // Marketing + Customer Service: previous report (10-12-2026) = last week
-  mk_posts:9, mk_organic_views:7809, mk_campaign_views:82738, marketing_views_count:90547,
-  mk_engagement:202, mk_new_followers:34, mk_total_followers:28695,
-  cs_tickets_count:63, cs_solved_count:52, cs_open_count:11
+  returns_count:78,
+  // Marketing + Customer Service: report of 18-12-2026 = last week
+  mk_posts:5, mk_organic_views:12117, mk_campaign_views:142573, marketing_views_count:154690,
+  mk_engagement:15, mk_new_followers:43, mk_total_followers:28703,
+  cs_tickets_count:35, cs_solved_count:18, cs_open_count:17
 };
 /* Targets: ONLY the Q3 Rocks of the 28-Nov deck (slides 14-15). Status = On Track if met, At Risk if within tolerance, else Off Track. */
 const _v2 = true;
@@ -236,16 +236,16 @@ const K = [
  {d:"logistics",t:"Orders < 3000 MAS",c:"MAS orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_mas",pk:"orders_lt_3000_mas",dt:1,l:B+"sales",n:N.odoo},
  {d:"logistics",t:"Orders < 3000 Horeca",c:"Horeca orders with total ≤ 3000.",s:"Sales · Orders",f:"count",b:"down",key:"orders_lt_3000_horeca",pk:"orders_lt_3000_horeca",dt:1,l:B+"sales",n:N.odoo},
 
- {d:"marketing",t:"Posts",c:"Organic posts published across the 3 pages (Horeca Smart, Horeca Academy, Horeca In). Report dated 18-12-2026.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_posts",pk:"mk_posts",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"marketing",t:"Organic Views",c:"Organic views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_organic_views",pk:"mk_organic_views",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"marketing",t:"Campaign Views",c:"Paid campaign views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_campaign_views",pk:"mk_campaign_views",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"marketing",t:"Views",c:"Marketing Department – Meta (organic + campaign views).",s:"Social Media · Meta",f:"count",b:"up",key:"marketing_views_count",pk:"marketing_views_count",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"marketing",t:"Organic Engagement",c:"Organic engagement across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_engagement",pk:"mk_engagement",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"marketing",t:"New Followers",c:"New followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_new_followers",pk:"mk_new_followers",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"marketing",t:"Total Followers",c:"Total followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_total_followers",pk:"mk_total_followers",plabel:"Last week (10-12-2026)",n:N.meta},
- {d:"cs",t:"Count Of Tickets",c:"Customer Service – tickets logged (from the customer issues log, counted directly from rows). Report dated 18-12-2026.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_tickets_count",pk:"cs_tickets_count",plabel:"Last week (10-12-2026)",n:N.hd},
- {d:"cs",t:"Tickets Solved",c:"Tickets solved.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"up",key:"cs_solved_count",pk:"cs_solved_count",plabel:"Last week (10-12-2026)",n:N.hd},
- {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",pk:"cs_open_count",plabel:"Last week (10-12-2026)",n:N.hd}
+ {d:"marketing",t:"Posts",c:"Organic posts published across the 3 pages (Horeca Smart, Horeca Academy, Horeca In). Report dated 18-12-2026.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_posts",pk:"mk_posts",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"marketing",t:"Organic Views",c:"Organic views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_organic_views",pk:"mk_organic_views",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"marketing",t:"Campaign Views",c:"Paid campaign views across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_campaign_views",pk:"mk_campaign_views",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"marketing",t:"Views",c:"Marketing Department – Meta (organic + campaign views).",s:"Social Media · Meta",f:"count",b:"up",key:"marketing_views_count",pk:"marketing_views_count",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"marketing",t:"Organic Engagement",c:"Organic engagement across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_engagement",pk:"mk_engagement",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"marketing",t:"New Followers",c:"New followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_new_followers",pk:"mk_new_followers",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"marketing",t:"Total Followers",c:"Total followers across the 3 pages.",s:"Social Media · Meta",f:"count",b:"up",key:"mk_total_followers",pk:"mk_total_followers",plabel:"Last week (18-12-2026)",n:N.meta},
+ {d:"cs",t:"Count Of Tickets",c:"Customer Service – tickets logged (from the customer issues log, counted directly from rows). Report dated 18-12-2026.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_tickets_count",pk:"cs_tickets_count",plabel:"Last week (18-12-2026)",n:N.hd},
+ {d:"cs",t:"Tickets Solved",c:"Tickets solved.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"up",key:"cs_solved_count",pk:"cs_solved_count",plabel:"Last week (18-12-2026)",n:N.hd},
+ {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",pk:"cs_open_count",plabel:"Last week (18-12-2026)",n:N.hd}
 ];
 // card order = Weekly Meeting 28-11-2026 slides; cards not in the slides come last in their section
 const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Total Collected", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 20 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns Count & Value", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
@@ -273,7 +273,7 @@ let cur = null, prev = null, prevRange = null, snapPrev = null, snapPrevLabel = 
 /* Manual overrides for the CURRENT value (key -> number). Edit here. */
 const MANUAL_CURRENT = {
   crm_activities_count: 554,   // fixed manually (overrides Odoo) — change the number here, delete the line to use Odoo again
-  // Marketing + Customer Service — reports dated 18-12-2026 (previous report 10-12-2026 is now the "last week" base in PREV_BENCHMARKS)
+  // Marketing + Customer Service — reports dated 18-12-2026 (the 18-12-2026 report is now the "last week" base in PREV_BENCHMARKS)
   mk_posts: 5, mk_organic_views: 12117, mk_campaign_views: 142573, marketing_views_count: 12117 + 142573,
   mk_engagement: 15, mk_new_followers: 43, mk_total_followers: 28703,
   cs_tickets_count: 35, cs_solved_count: 18, cs_open_count: 17 };
