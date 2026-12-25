@@ -453,7 +453,7 @@ function debtPanels() {
     return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${fmt.money(v)} · ${c} عميل</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
   }).join("") + `</div>`;
   const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${note}</small>` : ""}</span><b>${v}</b></div>`;
-  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (متابعة مديونية العملاء)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final.xlsx</span></div><div class="panels" style="margin-top:0">` +
+  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (19-12-2026)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final.xlsx</span></div><div class="panels" style="margin-top:0">` +
     `<div class="panel"><h4>Debt Summary (ملخص المديونية)</h4><span class="muted">All customers in the debt sheet</span>` +
     row("Total Debt (إجمالي المديونية)", fmt.money(D.total), fmt.exact(D.total)) +
     row("Total Due (المستحق)", fmt.money(D.due), `${fmt.pct(D.due / D.total * 100)} of total debt · ${fmt.exact(D.due)}`) +
