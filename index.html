@@ -233,6 +233,7 @@ const K = [
  {d:"purchase",t:"Gross Margin Horeca",c:"Horeca sales with margin (Sales Reporting).",s:"Sales · Reporting",f:"pct",b:"up",key:"gross_margin_horeca_pct",pk:"gross_margin_horeca_pct",dt:1,l:B+"action-469?view_type=pivot",n:N.odoo,sub:d=>nv(d.gross_margin_horeca)?"":`Margin: ${fmt.money(d.gross_margin_horeca)}`},
  {d:"purchase",t:"Margin <= 1%",c:"Active storable products where (Sales Price − Cost) ÷ Sales Price ≤ 1%. Snapshot of current prices.",s:"Inventory · Products",f:"count",sfx:"Product",b:"down",key:"products_margin_le_1_count",pk:"margin_lte_1_pct_count",l:B+"action-175?view_type=list",n:N.odoo,sub:d=>nv(d.products_margin_le_1_pct)?"":`${fmt.pct(d.products_margin_le_1_pct)} of products`},
  {d:"purchase",t:"Variance of Prices",c:"Share of received POs (external vendors) whose total was changed in Odoo after the receipt date.",s:"Purchase · Orders",f:"pct",b:"down",key:"variance_of_prices_pct",pk:"variance_of_prices_pct",dt:1,l:B+"purchase",n:N.odoo,sub:d=>nv(d.variance_of_prices_count)?"":`${fmt.count(d.variance_of_prices_count)} PO changed after receipt`},
+ {d:"purchase",t:"RFQs To Send",c:"Draft RFQs (Request for Quotation, state draft) = To Send on the Odoo Purchase > RFQ screen. Late = draft/sent RFQs whose order deadline has passed. Snapshot (no date filter).",s:"Purchase · Orders",f:"count",sfx:"RFQ",b:"down",key:"rfq_to_send",l:B+"purchase?debug=1",n:"Needs the rfqs sync job + get_purchase_metrics() in Supabase.",sub:d=>nv(d.rfq_late)?"":`Late: ${fmt.count(d.rfq_late)} • Waiting: ${fmt.count(d.rfq_waiting)} • Value: ${fmt.money(d.rfq_to_send_amount)}`},
 
  {d:"logistics",t:"Inventory Days",assume:"Total on-hand qty of storable products ÷ (qty invoiced in last 90 days ÷ 90).",c:"On-hand qty ÷ average qty invoiced per day (last 90 days, fixed window).",s:"Inventory · Reporting",f:"days",b:"down",key:"inventory_days",pk:"inventory_days",l:B+"stock-valuation",n:N.odoo,win:"90D",sub:d=>nv(d.inventory_onhand_qty)?"":`On hand: ${fmt.count(d.inventory_onhand_qty)} • Sold/day: ${fmt.count(d.inventory_qty_per_day)}`},
  {d:"logistics",t:"Internal Transfers",c:"Count of internal transfers.",s:"Inventory · Operations",f:"count",sfx:"Transfers",b:"down",key:"internal_transfers_count",pk:"internal_transfers_count",dt:1,l:B+"action-363",n:N.odoo},
@@ -258,7 +259,7 @@ const K = [
  {d:"cs",t:"Tickets Open",c:"Tickets still open.",s:"Help desk · Tickets",f:"count",sfx:"Ticket",b:"down",key:"cs_open_count",pk:"cs_open_count",plabel:"Last week (18-12-2026)",n:N.hd}
 ];
 // card order = Weekly Meeting 28-11-2026 slides; cards not in the slides come last in their section
-const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Total Collected", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 20 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns Count & Value", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
+const ORDER = ["Total Payable", "Unreconciled Bills", "Pending Custodies", "Pending Loans", "Total Receivable", "Unreconciled Invoices", "Cancelled Invoices", "Invoicing > 11:00 AM", "Invoicing > 24H", "Orders To Invoice", "Expenses Budget", "DSO MAS (Credit)", "DSO MAS (Cash)", "DSO Horeca (Credit)", "DSO Horeca (Cash)", "DSO Other", "DUE > 60 Days", "Collection Variance", "Unpaid Cash MAS", "Unpaid Cash Horeca", "Documented Credit", "Total Visits", "Total Collected", "Active Customers", "GMV MAS", "MAS Customers", "MAS Orders", "Products sold MAS", "GMV Horeca", "Horeca Customers", "Horeca Orders", "Products sold Horeca", "CRM Activities", "New Customers", "Retention Rate", "Sales By App", "StockOut – Top 20 SKU", "StockOut Products", "Available Products", "New Products", "Products Purchased", "Purchase Orders", "Receipts Date < 24H", "Variance of Prices", "RFQs To Send", "Gross Margin MAS", "Gross Margin Horeca", "Margin <= 1%", "Inventory Days", "Internal Transfers", "Company Transfers", "NearExpire Products", "Returns Count & Value", "Returns MAS", "Returns Horeca", "Orders To Validate", "Validate > 11:00 AM", "Orders < 3000 MAS", "Orders < 3000 Horeca", "Posts", "Organic Views", "Campaign Views", "Views", "Organic Engagement", "New Followers", "Total Followers", "Count Of Tickets", "Tickets Solved", "Tickets Open"];
 
 /* ---------- formatting ---------- */
 const nv = v => v === null || v === undefined || v === "" || Number.isNaN(Number(v));
@@ -702,6 +703,13 @@ async function applyDso(data) {
   return error?.message || null;
 }
 
+const RFQ_KEYS = ["rfq_to_send", "rfq_waiting", "rfq_late", "rfq_total", "rfq_to_send_amount"];
+async function applyPurchase(data) {
+  const { data: d, error } = await sb.rpc("get_purchase_metrics");
+  RFQ_KEYS.forEach(k => { data[k] = error || !d || nv(d[k]) ? null : Number(d[k]); });
+  return error?.message || null;
+}
+
 async function applyDocumentedCredit(data) {
   const { data: d, error } = await sb.rpc("get_documented_credit_metrics");
 
@@ -772,12 +780,14 @@ async function loadScorecard() {
     if (my !== reqId) return;
     if (agedErr) setErr("Aged Receivable unavailable: " + agedErr);
     const dsoErr = await applyDso(data);
+    const purchaseErr = await applyPurchase(data);
     const documentedCreditErr = await applyDocumentedCredit(data);
     const collectionTeamErr = await applyCollectionTeam(data, p_from, p_to);
     if (my !== reqId) return;
     if (documentedCreditErr) setErr("Documented Credit unavailable: " + documentedCreditErr);
     if (collectionTeamErr) setErr("Collection Team unavailable: " + collectionTeamErr);
     if (dsoErr) setErr("DSO unavailable: " + dsoErr);
+    if (purchaseErr) setErr("RFQs unavailable: " + purchaseErr);
     cur = data; prev = null; prevRange = null; snapPrev = null; snapPrevLabel = null;
     if (p_from && p_to) {
       const [pf, pt] = prevPeriod(p_from, p_to);
