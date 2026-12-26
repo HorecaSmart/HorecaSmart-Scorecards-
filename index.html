@@ -299,13 +299,13 @@ const CS_TYPE_OLD = [["نقص مخزون",24],["لف / تغليف",18],["مشك�
 const CS_TYPE = [["غير محدد",9],["تلف / تغليف",8],["نقص مخزون",6],["صلاحية منتج",4],["مشكلة مع المندوب",3],["تلف / تغليف، نقص مخزون",1],["تأخر توصيل",1],["خطأ في الطلب العميل",1]];  // 18-12-2026 (33 of 35 visible)
 const CS_TOTAL = 35;
 const CS_DEPT_TOTAL = 63;   // department chart is still the 10-12-2026 report (not in the new screenshots)
-/* ---------- Customer Debt follow-up (source: Customer_Debt_Reconciled_Final.xlsx, sheet "مديونية العملاء", totals row excluded) ---------- */
+/* ---------- Customer Debt follow-up (source: Customer_Debt_Reconciled_Final_new.xlsx, sheet "مديونية العملاء", totals row excluded) ---------- */
 const DEBT = {
-  total: 65364440.62, due: 47993679.02,            // matches the sheet totals row (Total / Total Due)
-  late: 53, defaulted: 13, lateDue: 41799820.64,   // status متاخر / متعثر
+  total: 65045929.56, due: 47525063.54,            // matches the sheet totals row (Total / Total Due)
+  late: 53, defaulted: 13, lateDue: 40436650.56,   // status متاخر / متعثر
   nProblem: 106,                                   // customers with a responsible department in the sheet
-  dept: [["العميل",53,24676878],["العميل - الحسابات",13,11522308],["الحسابات",33,6424063],["المبيعات",7,1635831]],   // [name, customers, due EGP]
-  issue: [["عدم الالتزام بشروط السداد",28,24895299],["غير محدد",20,5693585],["البيع دون تحصيل",12,4514955],["عدم تسوية حساب العميل",21,2967642],["تأخر إصدار الفواتير أو إرسال كشف الحساب",6,2516229],["عدم مطابقة كشف الحساب",4,2027185],["توقف العميل عن التعامل",4,1666541],["خطأ في تسجيل التحصيلات أو الفواتير",6,347546],["تأخر متابعة المديونية",1,175207],["عدم مراجعه الحساب",4,-545109]]
+  dept: [["العميل",57,28559399],["العميل - الحسابات",11,10350056],["الحسابات",31,2890310],["المبيعات",7,1829909]],   // [name, customers, due EGP]
+  issue: [["عدم الالتزام بشروط السداد",31,26184860],["غير محدد",21,5516075],["البيع دون تحصيل",12,3540453],["تأخر إصدار الفواتير أو إرسال كشف الحساب",4,2365115],["عدم مطابقة كشف الحساب",4,2027185],["توقف العميل عن التعامل",4,1666541],["خطأ في تسجيل التحصيلات أو الفواتير",5,1234787],["عدم تسوية حساب العميل",20,1124311],["تأخر متابعة المديونية",1,205457],["عدم مراجعه الحساب",4,-235109]]
 };
 /* ---------- Sales Customer Issues follow-up (source: منتجات (1).xlsx, Sheet1) ---------- */
 const SALES_ISSUES = {
@@ -501,7 +501,7 @@ function debtPanels() {
     return `<div class="brow"><div><span dir="auto">${esc(n)}</span><b>${fmt.money(v)} · ${c} عميل</b></div><div class="bar"><i class="${cls}" style="width:${pct}%"></i></div></div>`;
   }).join("") + `</div>`;
   const row = (label, v, note) => `<div class="prow"><span>${label}${note ? `<small>${note}</small>` : ""}</span><b>${v}</b></div>`;
-  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (متابعة مديونية العملاء)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final.xlsx</span></div><div class="panels" style="margin-top:0">` +
+  return `<div class="rocks-head" style="margin-top:16px"><span>Customer Debt Follow-up (متابعة مديونية العملاء)</span><span class="badge b-neu">Source: Customer_Debt_Reconciled_Final_new.xlsx</span></div><div class="panels" style="margin-top:0">` +
     `<div class="panel"><h4>Debt Summary (ملخص المديونية)</h4><span class="muted">All customers in the debt sheet</span>` +
     row("Total Debt (إجمالي المديونية)", fmt.money(D.total), fmt.exact(D.total)) +
     row("Total Due (المستحق)", fmt.money(D.due), `${fmt.pct(D.due / D.total * 100)} of total debt · ${fmt.exact(D.due)}`) +
